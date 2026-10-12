@@ -1,0 +1,111 @@
+-- Chief of Staff database schema.
+-- Run this once in Supabase: SQL Editor > New query > paste > Run.
+
+-- ---------- Tables ----------
+
+create table public.companies (
+  id            uuid primary key default gen_random_uuid(),
+  name          text not null,
+  category      text,                          -- e.g. skincare, sunscreen, makeup, conglomerate
+  is_public     boolean not null default false,
+  ticker        text,                          -- only if public, e.g. ELF
+  products      text,
+  founded_year  int,
+  hq            text,
+  funding_stage text,                          -- e.g. bootstrapped, seed, Series A, acquired
+  status        text,                          -- e.g. watching, researching, reached out
+  notes         text,
+  website       text,
+  created_at    timestamptz not null default now()
+);
+
+create table public.people (
+  id              uuid primary key default gen_random_uuid(),
+  name            text not null,
+  role            text,                        -- e.g. Founder & CEO
+  company_id      uuid references public.companies(id) on delete set null,
+  background      text,
+  why_they_matter text,
+  created_at      timestamptz not null default now()
+);
+
+create table public.articles (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null,
+  url          text unique,
+  source       text,
+  published_at timestamptz,
+  summary      text,
+  created_at   timestamptz not null default now()
+);
+
+-- An article can mention many companies; a company can have many articles.
+create table public.article_companies (
+  article_id uuid not null references public.articles(id) on delete cascade,
+  company_id uuid not null references public.companies(id) on delete cascade,
+  primary key (article_id, company_id)
+);
+
+create table public.tasks (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null,
+  due_date   date,
+  done       boolean not null default false,
+  company_id uuid references public.companies(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+
+create table public.notes (
+  id         uuid primary key default gen_random_uuid(),
+  body       text not null,
+  company_id uuid references public.companies(id) on delete cascade,
+  person_id  uuid references public.people(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  check (company_id is not null or person_id is not null)
+);
+
+create index on public.people (company_id);
+create index on public.tasks (company_id);
+create index on public.notes (company_id);
+create index on public.notes (person_id);
+create index on public.articles (published_at desc);
+
+-- ---------- Row Level Security ----------
+-- Only the signed-in user with this exact email can see or change anything.
+
+alter table public.companies         enable row level security;
+alter table public.people            enable row level security;
+alter table public.articles          enable row level security;
+alter table public.article_companies enable row level security;
+alter table public.tasks             enable row level security;
+alter table public.notes             enable row level security;
+
+create policy "owner only" on public.companies
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create policy "owner only" on public.people
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create policy "owner only" on public.articles
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create policy "owner only" on public.article_companies
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create policy "owner only" on public.tasks
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create policy "owner only" on public.notes
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
