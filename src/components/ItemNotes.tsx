@@ -71,7 +71,7 @@ export default function ItemNotes({
         <h1 className="text-lg font-semibold leading-snug text-ink">
           {saved.topic && (
             <>
-              <span className="text-pistachio-ink underline underline-offset-4">{saved.topic}</span>
+              <span className="text-pistachio-ink">{saved.topic}</span>
               <span className="text-muted"> &nbsp;|&nbsp; </span>
             </>
           )}
