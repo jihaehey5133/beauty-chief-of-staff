@@ -11,15 +11,9 @@ function refresh() {
 export async function addTask(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
-  const due = String(formData.get("due_date") ?? "");
-  const company = String(formData.get("company_id") ?? "");
 
   const supabase = await createClient();
-  const { error } = await supabase.from("tasks").insert({
-    title,
-    due_date: due || null,
-    company_id: company || null,
-  });
+  const { error } = await supabase.from("tasks").insert({ title });
   if (error) throw new Error(error.message);
   refresh();
 }
