@@ -58,40 +58,41 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
         <ul className="space-y-3">
           {people.map((p) => (
             <li key={p.id} className="rounded-xl border border-line p-4">
-              <div className="flex items-start gap-4">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <ImageGallery
                   variant="strip"
                   images={pictures.images.filter((i) => i.person_id === p.id)}
                   target={{ kind: "person", targetId: p.id, companyId: id }}
                   missing={pictures.missing}
                 />
-                <div className="min-w-0">
+                {/* Name, title and the written details all sit together, beside the photo */}
+                <div className="min-w-0 flex-1">
                   <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
-                  {p.role && <div className="text-[15px] text-muted">{p.role}</div>}
+                  {p.role && <div className="text-sm text-muted">{p.role}</div>}
+                  {p.background && (
+                    <p className="mt-2 whitespace-pre-wrap text-sm">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
+                      {p.background}
+                    </p>
+                  )}
+                  {p.why_they_matter && (
+                    <p className="mt-2 whitespace-pre-wrap text-sm">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Why they matter </span>
+                      {p.why_they_matter}
+                    </p>
+                  )}
+                  <details className="mt-3">
+                    <summary className={`${ghostButtonCls} cursor-pointer`}>Edit</summary>
+                    <form action={updatePerson.bind(null, p.id, id)} className="mt-3 space-y-3">
+                      <PersonFields p={p} />
+                      <SubmitButton>Save</SubmitButton>
+                    </form>
+                    <form action={deletePerson.bind(null, p.id, id)} className="mt-3">
+                      <button className={`${ghostButtonCls} hover:text-drop`}>Remove {p.name}</button>
+                    </form>
+                  </details>
                 </div>
               </div>
-              {p.background && (
-                <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
-                  <span className="font-semibold uppercase tracking-[0.04em] text-muted">Background </span>
-                  {p.background}
-                </p>
-              )}
-              {p.why_they_matter && (
-                <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
-                  <span className="font-semibold uppercase tracking-[0.04em] text-muted">Why they matter </span>
-                  {p.why_they_matter}
-                </p>
-              )}
-              <details className="mt-3">
-                <summary className={`${ghostButtonCls} cursor-pointer`}>Edit</summary>
-                <form action={updatePerson.bind(null, p.id, id)} className="mt-3 space-y-3">
-                  <PersonFields p={p} />
-                  <SubmitButton>Save</SubmitButton>
-                </form>
-                <form action={deletePerson.bind(null, p.id, id)} className="mt-3">
-                  <button className={`${ghostButtonCls} hover:text-drop`}>Remove {p.name}</button>
-                </form>
-              </details>
             </li>
           ))}
         </ul>
