@@ -35,6 +35,7 @@ export async function updateLibraryItem(id: string, formData: FormData) {
     .update({
       title: text(formData, "title") ?? "Untitled",
       description: text(formData, "description"),
+      topic: text(formData, "topic"),
       listened_on: text(formData, "listened_on") ?? todayStr(),
     })
     .eq("id", id);

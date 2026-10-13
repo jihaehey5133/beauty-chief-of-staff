@@ -11,6 +11,7 @@ export type LibraryItem = {
   site_name: string | null;
   listened_on: string | null;
   takeaways: string | null;
+  topic: string | null;
   created_at: string;
 };
 
@@ -28,4 +29,14 @@ export async function getLibraryItem(id: string): Promise<LibraryItem | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("library_items").select("*").eq("id", id).maybeSingle();
   return (data as LibraryItem | null) ?? null;
+}
+
+// Existing topics plus company names, offered as suggestions in the "Company / Topic" box.
+export async function getTopicSuggestions(items: LibraryItem[]): Promise<string[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("companies").select("name");
+  const names = new Set<string>();
+  for (const i of items) if (i.topic) names.add(i.topic);
+  for (const c of data ?? []) names.add(c.name as string);
+  return [...names].sort((a, b) => a.localeCompare(b));
 }

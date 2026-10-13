@@ -144,3 +144,6 @@ create policy "owner only" on public.library_items
 
 grant select, insert, update, delete on public.library_items to authenticated;
 revoke all on public.library_items from anon;
+
+-- Library: a free-text "Company / Topic" label for categorizing items.
+alter table public.library_items add column if not exists topic text;
