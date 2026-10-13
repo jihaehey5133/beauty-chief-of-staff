@@ -72,13 +72,13 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
               </div>
               {p.background && (
                 <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
+                  <span className="font-semibold uppercase tracking-[0.04em] text-muted">Background </span>
                   {p.background}
                 </p>
               )}
               {p.why_they_matter && (
                 <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Why they matter </span>
+                  <span className="font-semibold uppercase tracking-[0.04em] text-muted">Why they matter </span>
                   {p.why_they_matter}
                 </p>
               )}
