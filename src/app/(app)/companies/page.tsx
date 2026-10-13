@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import SubmitButton from "@/components/SubmitButton";
 import WatchlistPanel from "@/components/WatchlistPanel";
 import ImportStarter from "@/components/ImportStarter";
@@ -69,14 +70,16 @@ function href(type: Type | undefined, q: string | undefined) {
   return s ? `/companies?${s}` : "/companies";
 }
 
-async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?: string; q?: string }> }) {
+async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?: string; q?: string; import?: string }> }) {
   await connection(); // read per request (uses your login), never prerendered
   const sp = await searchParams;
   const type: Type | undefined = sp.type === "public" || sp.type === "private" ? sp.type : undefined;
   const q = (sp.q ?? "").trim();
+  const showImport = sp.import === "1"; // /companies?import=1 brings the starter-data box back
 
   const all = await getCompanies();
   const needle = q.toLowerCase();
+  const importBox = all.length === 0 || showImport ? <ImportStarter /> : null;
   const companies = all.filter(
     (c) =>
       (!type || c.is_public === (type === "public")) &&
@@ -149,6 +152,7 @@ async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?:
           </table>
         </div>
       )}
+      {importBox}
     </>
   );
 }
@@ -160,12 +164,11 @@ export default function CompaniesPage(props: PageProps<"/companies">) {
       <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
           <AddCompany />
-          <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+          <Suspense fallback={<PanelSkeleton />}>
             <CompaniesTable searchParams={props.searchParams} />
           </Suspense>
-          <ImportStarter />
         </div>
-        <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+        <Suspense fallback={<PanelSkeleton />}>
           <WatchlistPanel />
         </Suspense>
       </div>

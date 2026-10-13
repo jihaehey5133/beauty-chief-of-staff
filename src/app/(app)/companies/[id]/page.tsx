@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import SubmitButton from "@/components/SubmitButton";
 import { Field, Panel, inputCls, ghostButtonCls } from "@/components/ui";
 import { getCompany, getPeople, getCompanyNotes, type Person } from "@/lib/companies";
@@ -191,7 +192,7 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function CompanyPage(props: PageProps<"/companies/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+    <Suspense fallback={<PanelSkeleton />}>
       <CompanyContent params={props.params} />
     </Suspense>
   );

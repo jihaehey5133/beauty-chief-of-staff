@@ -68,6 +68,7 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 ## Gotchas
 - `cacheComponents: true` is on in `next.config.ts`: do NOT use `export const dynamic`; any page reading cookies/Supabase data must render its data-driven part inside `<Suspense>` (see `src/app/(app)/todo/page.tsx`); code that reads the current time needs `await connection()` first (see the home page).
 - Do NOT run `npm run build` while `npm run dev` is running: it scrambles the dev cache ("Failed to find Server Action", stale styles). Stop dev, clear `.next`, build, restart dev. Every server component that reads Supabase starts with `await connection()`.
+- Suspense fallbacks use `PanelSkeleton` (grey placeholder), never bare static UI that data later replaces, to avoid flashes and layout jumps.
 - Dates are `YYYY-MM-DD` strings in America/New_York (`src/lib/dates.ts`); the server runs in UTC.
 - Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
 

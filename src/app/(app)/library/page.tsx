@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import AddLinkForm from "@/components/AddLinkForm";
 import KindBadge from "@/components/KindBadge";
 import { getLibraryItems } from "@/lib/library";
@@ -94,7 +95,7 @@ export default function LibraryPage(props: PageProps<"/library">) {
     <div className="mx-auto max-w-[1180px]">
       <PageHeader eyebrow="Reference" title="Library" />
       <AddLinkForm />
-      <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+      <Suspense fallback={<PanelSkeleton />}>
         <LibraryTable searchParams={props.searchParams} />
       </Suspense>
     </div>

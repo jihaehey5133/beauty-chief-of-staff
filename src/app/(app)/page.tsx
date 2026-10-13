@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import PageHeader from "@/components/PageHeader";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import TodoPanel from "@/components/TodoPanel";
 import { Panel } from "@/components/ui";
 import { formatLong, greeting } from "@/lib/dates";
@@ -48,7 +49,7 @@ async function HomeContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+    <Suspense fallback={<PanelSkeleton />}>
       <HomeContent />
     </Suspense>
   );

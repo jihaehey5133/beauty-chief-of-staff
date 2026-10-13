@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -71,7 +72,7 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function LibraryItemPage(props: PageProps<"/library/[id]">) {
   return (
-    <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+    <Suspense fallback={<PanelSkeleton />}>
       <ItemContent params={props.params} />
     </Suspense>
   );

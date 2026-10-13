@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import PageHeader from "@/components/PageHeader";
+import PanelSkeleton from "@/components/PanelSkeleton";
 import TodoPanel from "@/components/TodoPanel";
 
 export default function TodoPage() {
@@ -7,7 +8,7 @@ export default function TodoPage() {
     <div className="mx-auto max-w-[1180px]">
       <PageHeader eyebrow="Your list" title="To-do" />
       <div className="max-w-md">
-        <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+        <Suspense fallback={<PanelSkeleton />}>
           <TodoPanel />
         </Suspense>
       </div>
