@@ -73,16 +73,9 @@ export default function ItemNotes({
   if (!editing) {
     return (
       <section className="rounded-2xl border border-line bg-surface p-[18px]">
+        {saved.topic && <div className="text-xl font-bold leading-snug text-aubergine">{saved.topic}</div>}
         <h1 className="text-lg font-bold leading-snug text-ink">{saved.title}</h1>
-        <p className="mt-0.5 text-xs italic text-muted">
-          {formatDate(saved.date)}
-          {saved.topic && (
-            <>
-              {" · "}
-              <span className="font-semibold not-italic text-aubergine">{saved.topic}</span>
-            </>
-          )}
-        </p>
+        <p className="mt-0.5 text-xs italic text-muted">{formatDate(saved.date)}</p>
         {saved.description && <p className="mt-3 whitespace-pre-wrap text-sm">{saved.description}</p>}
 
         <h2 className="mb-2 mt-6 border-t border-line pt-4 font-serif text-[28px] font-normal leading-tight text-aubergine">
@@ -104,22 +97,20 @@ export default function ItemNotes({
   return (
     <section className="rounded-2xl border border-line bg-surface p-[18px]">
       <form onSubmit={onSubmit} className="space-y-3">
+        <Field label="Company / Topic">
+          <input name="topic" list="topic-suggestions" defaultValue={saved.topic} placeholder="e.g. e.l.f., Sunscreen" className={inputCls} />
+          <datalist id="topic-suggestions">
+            {suggestions.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </Field>
         <Field label="Title">
           <input name="title" required defaultValue={saved.title} className={inputCls} />
         </Field>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Date listened / read">
-            <input name="listened_on" type="date" defaultValue={saved.date} className={inputCls} />
-          </Field>
-          <Field label="Company / Topic">
-            <input name="topic" list="topic-suggestions" defaultValue={saved.topic} placeholder="e.g. e.l.f., Sunscreen" className={inputCls} />
-            <datalist id="topic-suggestions">
-              {suggestions.map((s) => (
-                <option key={s} value={s} />
-              ))}
-            </datalist>
-          </Field>
-        </div>
+        <Field label="Date listened / read">
+          <input name="listened_on" type="date" defaultValue={saved.date} className={inputCls} />
+        </Field>
         <Field label="Description">
           <textarea name="description" rows={3} defaultValue={saved.description} className={inputCls} />
         </Field>
