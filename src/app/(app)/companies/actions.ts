@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/form";
+import { hasContent, sanitizeRich } from "@/lib/sanitize";
 
 function companyFields(fd: FormData) {
   const year = Number(fd.get("founded_year"));
@@ -79,11 +80,21 @@ export async function deletePerson(id: string, companyId: string) {
   revalidatePath(`/companies/${companyId}`);
 }
 
-export async function addNote(companyId: string, formData: FormData) {
-  const body = text(formData, "body");
-  if (!body) return;
+// Notes are stored as cleaned-up HTML (bullets, colors, etc.). Older plain-text notes still display fine.
+export async function addNote(companyId: string, html: string) {
+  const body = sanitizeRich(html);
+  if (!hasContent(body)) return;
   const supabase = await createClient();
   const { error } = await supabase.from("notes").insert({ body, company_id: companyId });
+  if (error) throw new Error(error.message);
+  revalidatePath(`/companies/${companyId}`);
+}
+
+export async function updateNote(id: string, companyId: string, html: string) {
+  const body = sanitizeRich(html);
+  if (!hasContent(body)) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("notes").update({ body }).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath(`/companies/${companyId}`);
 }

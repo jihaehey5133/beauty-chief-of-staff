@@ -8,17 +8,11 @@ import { getCompany, getPeople, getCompanyNotes, type Person } from "@/lib/compa
 import { connection } from "next/server";
 import { normalizeUrl } from "@/lib/embeds";
 import { formatMedium } from "@/lib/dates";
-import { sanitizeRich } from "@/lib/sanitize";
+import { sanitizeRich, storedToHtml } from "@/lib/sanitize";
+import CompanyDetails from "@/components/CompanyDetails";
+import CompanyNotes from "@/components/CompanyNotes";
 import Tabs from "@/components/Tabs";
-import {
-  updateCompany,
-  deleteCompany,
-  addPerson,
-  updatePerson,
-  deletePerson,
-  addNote,
-  deleteNote,
-} from "../actions";
+import { addPerson, updatePerson, deletePerson } from "../actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -96,24 +90,10 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
       </Panel>
 
       <Panel title="Notes">
-        <form action={addNote.bind(null, id)} className="mb-4 space-y-2">
-          <textarea name="body" required rows={3} placeholder="Add a note..." className={inputCls} />
-          <SubmitButton pendingText="Adding...">Add note</SubmitButton>
-        </form>
-        {notes.length === 0 && <p className="text-sm text-muted">No notes yet.</p>}
-        <ul className="space-y-3">
-          {notes.map((n) => (
-            <li key={n.id} className="rounded-xl border border-line p-3">
-              <p className="whitespace-pre-wrap text-sm">{n.body}</p>
-              <div className="mt-2 flex items-center justify-between text-xs text-muted">
-                <span>{formatMedium(n.created_at.slice(0, 10))}</span>
-                <form action={deleteNote.bind(null, n.id, id)}>
-                  <button className="underline hover:text-drop">Delete</button>
-                </form>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <CompanyNotes
+          companyId={id}
+          notes={notes.map((n) => ({ id: n.id, html: storedToHtml(n.body), date: formatMedium(n.created_at.slice(0, 10)) }))}
+        />
       </Panel>
     </div>
   );
@@ -160,54 +140,22 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
           )}
         </div>
 
-        <Panel title="Details">
-          <form action={updateCompany.bind(null, id)} className="space-y-3">
-            <Field label="Name">
-              <input name="name" required defaultValue={company.name} className={inputCls} />
-            </Field>
-            <Field label="Category">
-              <input name="category" defaultValue={company.category ?? ""} className={inputCls} />
-            </Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Public or private">
-                <select name="is_public" defaultValue={String(company.is_public)} className={inputCls}>
-                  <option value="false">Private</option>
-                  <option value="true">Public</option>
-                </select>
-              </Field>
-              <Field label="Ticker">
-                <input name="ticker" defaultValue={company.ticker ?? ""} className={inputCls} />
-              </Field>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="Founded">
-                <input name="founded_year" type="number" defaultValue={company.founded_year ?? ""} className={inputCls} />
-              </Field>
-              <Field label="HQ">
-                <input name="hq" defaultValue={company.hq ?? ""} className={inputCls} />
-              </Field>
-            </div>
-            <Field label="Funding stage">
-              <input name="funding_stage" defaultValue={company.funding_stage ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Status">
-              <input name="status" defaultValue={company.status ?? ""} placeholder="Researching, reached out..." className={inputCls} />
-            </Field>
-            <Field label="Website">
-              <input name="website" defaultValue={company.website ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Products">
-              <textarea name="products" rows={3} defaultValue={company.products ?? ""} className={inputCls} />
-            </Field>
-            <Field label="Summary">
-              <textarea name="notes" rows={4} defaultValue={company.notes ?? ""} className={inputCls} />
-            </Field>
-            <SubmitButton>Save details</SubmitButton>
-          </form>
-          <form action={deleteCompany.bind(null, id)} className="mt-4 border-t border-line pt-3">
-            <button className={`${ghostButtonCls} hover:text-drop`}>Delete this company (and its people and notes)</button>
-          </form>
-        </Panel>
+        <CompanyDetails
+          companyId={id}
+          initial={{
+            name: company.name,
+            category: company.category ?? "",
+            is_public: company.is_public,
+            ticker: company.ticker ?? "",
+            founded_year: company.founded_year ? String(company.founded_year) : "",
+            hq: company.hq ?? "",
+            funding_stage: company.funding_stage ?? "",
+            status: company.status ?? "",
+            website: company.website ?? "",
+            products: company.products ?? "",
+            notes: company.notes ?? "",
+          }}
+        />
       </div>
     </div>
   );
