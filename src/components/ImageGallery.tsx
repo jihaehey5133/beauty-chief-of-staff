@@ -60,7 +60,7 @@ function Lightbox({ image, companyId, onClose }: { image: ImageView; companyId: 
   );
 }
 
-// Pictures for a company (grid) or a person (small strip). Click a picture to enlarge it,
+// Pictures for a company or a person (same tile size for both). Click a picture to enlarge it,
 // add a caption, or delete it.
 export default function ImageGallery({
   images,
@@ -86,16 +86,17 @@ export default function ImageGallery({
     );
   }
 
-  const thumb = strip ? "h-16 w-16 rounded-lg" : "aspect-square w-full rounded-xl";
+  // Same size for product pictures and people pictures.
+  const tile = "h-36 w-36 sm:h-[184px] sm:w-[184px] rounded-xl";
 
   return (
-    <div className={strip ? "min-w-[64px]" : ""}>
-      <div className={strip ? "flex flex-wrap gap-2" : "grid grid-cols-2 gap-3 sm:grid-cols-3"}>
+    <div className={strip ? "max-w-[392px] shrink-0" : ""}>
+      <div className="flex flex-wrap gap-3">
         {images.map((i) => (
-          <div key={i.id} className={strip ? "" : "min-w-0"}>
+          <div key={i.id} className="w-36 sm:w-[184px]">
             <button type="button" onClick={() => setActiveId(i.id)} className="block w-full" title={i.caption ?? "Click to enlarge"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={i.url} alt={i.caption ?? ""} loading="lazy" className={`${thumb} border border-line object-cover hover:border-muted`} />
+              <img src={i.url} alt={i.caption ?? ""} loading="lazy" className={`${tile} border border-line object-cover hover:border-muted`} />
             </button>
             {!strip && i.caption && <div className="mt-1 line-clamp-2 text-xs text-muted">{i.caption}</div>}
           </div>
@@ -105,7 +106,7 @@ export default function ImageGallery({
           onClick={() => setAdding((v) => !v)}
           aria-label="Add a picture"
           title="Add a picture"
-          className={`${strip ? "h-16 w-16 rounded-lg" : "aspect-square w-full rounded-xl"} grid place-items-center border-2 border-dashed border-line text-2xl text-muted hover:border-muted hover:text-ink`}
+          className={`${tile} grid place-items-center border-2 border-dashed border-line text-3xl text-muted hover:border-muted hover:text-ink`}
         >
           +
         </button>
