@@ -7,6 +7,8 @@ import { Field, Panel, inputCls, ghostButtonCls } from "@/components/ui";
 import { getCompany, getPeople, getCompanyNotes, type Person } from "@/lib/companies";
 import { normalizeUrl } from "@/lib/embeds";
 import { formatMedium } from "@/lib/dates";
+import { sanitizeRich } from "@/lib/sanitize";
+import Tabs from "@/components/Tabs";
 import {
   updateCompany,
   deleteCompany,
@@ -48,6 +50,72 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
   const [people, notes] = await Promise.all([getPeople(id), getCompanyNotes(id)]);
   const site = company.website ? normalizeUrl(company.website) : null;
 
+  const overviewBlock = (
+    <div className="space-y-6">
+      <Panel title="People">
+        {people.length === 0 && <p className="mb-3 text-sm text-muted">No one added yet. Add founders, CEOs and other key people below.</p>}
+        <ul className="space-y-3">
+          {people.map((p) => (
+            <li key={p.id} className="rounded-xl border border-line p-4">
+              <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
+              {p.role && <div className="text-sm text-muted">{p.role}</div>}
+              {p.background && (
+                <p className="mt-2 whitespace-pre-wrap text-sm">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
+                  {p.background}
+                </p>
+              )}
+              {p.why_they_matter && (
+                <p className="mt-2 whitespace-pre-wrap text-sm">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Why they matter </span>
+                  {p.why_they_matter}
+                </p>
+              )}
+              <details className="mt-3">
+                <summary className={`${ghostButtonCls} cursor-pointer`}>Edit</summary>
+                <form action={updatePerson.bind(null, p.id, id)} className="mt-3 space-y-3">
+                  <PersonFields p={p} />
+                  <SubmitButton>Save</SubmitButton>
+                </form>
+                <form action={deletePerson.bind(null, p.id, id)} className="mt-3">
+                  <button className={`${ghostButtonCls} hover:text-drop`}>Remove {p.name}</button>
+                </form>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-semibold text-aubergine">+ Add a person</summary>
+          <form action={addPerson.bind(null, id)} className="mt-3 space-y-3">
+            <PersonFields />
+            <SubmitButton pendingText="Adding...">Add person</SubmitButton>
+          </form>
+        </details>
+      </Panel>
+
+      <Panel title="Notes">
+        <form action={addNote.bind(null, id)} className="mb-4 space-y-2">
+          <textarea name="body" required rows={3} placeholder="Add a note..." className={inputCls} />
+          <SubmitButton pendingText="Adding...">Add note</SubmitButton>
+        </form>
+        {notes.length === 0 && <p className="text-sm text-muted">No notes yet.</p>}
+        <ul className="space-y-3">
+          {notes.map((n) => (
+            <li key={n.id} className="rounded-xl border border-line p-3">
+              <p className="whitespace-pre-wrap text-sm">{n.body}</p>
+              <div className="mt-2 flex items-center justify-between text-xs text-muted">
+                <span>{formatMedium(n.created_at.slice(0, 10))}</span>
+                <form action={deleteNote.bind(null, n.id, id)}>
+                  <button className="underline hover:text-drop">Delete</button>
+                </form>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-[1180px]">
       <Link href="/companies" className="mb-4 inline-block text-xs text-muted underline">
@@ -71,68 +139,23 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
       />
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
-          <Panel title="People">
-            {people.length === 0 && <p className="mb-3 text-sm text-muted">No one added yet. Add founders, CEOs and other key people below.</p>}
-            <ul className="space-y-3">
-              {people.map((p) => (
-                <li key={p.id} className="rounded-xl border border-line p-4">
-                  <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
-                  {p.role && <div className="text-sm text-muted">{p.role}</div>}
-                  {p.background && (
-                    <p className="mt-2 whitespace-pre-wrap text-sm">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
-                      {p.background}
-                    </p>
-                  )}
-                  {p.why_they_matter && (
-                    <p className="mt-2 whitespace-pre-wrap text-sm">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Why they matter </span>
-                      {p.why_they_matter}
-                    </p>
-                  )}
-                  <details className="mt-3">
-                    <summary className={`${ghostButtonCls} cursor-pointer`}>Edit</summary>
-                    <form action={updatePerson.bind(null, p.id, id)} className="mt-3 space-y-3">
-                      <PersonFields p={p} />
-                      <SubmitButton>Save</SubmitButton>
-                    </form>
-                    <form action={deletePerson.bind(null, p.id, id)} className="mt-3">
-                      <button className={`${ghostButtonCls} hover:text-drop`}>Remove {p.name}</button>
-                    </form>
-                  </details>
-                </li>
-              ))}
-            </ul>
-            <details className="mt-4">
-              <summary className="cursor-pointer text-sm font-semibold text-aubergine">+ Add a person</summary>
-              <form action={addPerson.bind(null, id)} className="mt-3 space-y-3">
-                <PersonFields />
-                <SubmitButton pendingText="Adding...">Add person</SubmitButton>
-              </form>
-            </details>
-          </Panel>
-
-          <Panel title="Notes">
-            <form action={addNote.bind(null, id)} className="mb-4 space-y-2">
-              <textarea name="body" required rows={3} placeholder="Add a note..." className={inputCls} />
-              <SubmitButton pendingText="Adding...">Add note</SubmitButton>
-            </form>
-            {notes.length === 0 && <p className="text-sm text-muted">No notes yet.</p>}
-            <ul className="space-y-3">
-              {notes.map((n) => (
-                <li key={n.id} className="rounded-xl border border-line p-3">
-                  <p className="whitespace-pre-wrap text-sm">{n.body}</p>
-                  <div className="mt-2 flex items-center justify-between text-xs text-muted">
-                    <span>{formatMedium(n.created_at.slice(0, 10))}</span>
-                    <form action={deleteNote.bind(null, n.id, id)}>
-                      <button className="underline hover:text-drop">Delete</button>
-                    </form>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+        <div className="min-w-0">
+          {company.primer_html || company.financials_html ? (
+            <Tabs
+              tabs={[
+                { id: "overview", label: "Overview" },
+                ...(company.primer_html ? [{ id: "primer", label: "Primer" }] : []),
+                ...(company.financials_html ? [{ id: "financials", label: "Financials" }] : []),
+              ]}
+              panels={{
+                overview: overviewBlock,
+                primer: company.primer_html ? <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(company.primer_html) }} /> : null,
+                financials: company.financials_html ? <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(company.financials_html) }} /> : null,
+              }}
+            />
+          ) : (
+            overviewBlock
+          )}
         </div>
 
         <Panel title="Details">

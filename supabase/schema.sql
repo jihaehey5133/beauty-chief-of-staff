@@ -147,3 +147,27 @@ revoke all on public.library_items from anon;
 
 -- Library: a free-text "Company / Topic" label for categorizing items.
 alter table public.library_items add column if not exists topic text;
+
+-- ---------- Company primers + watchlist ----------
+-- Primers are the long-form profiles (imported from Word docs); financials is an optional second document.
+alter table public.companies add column if not exists primer_html text;
+alter table public.companies add column if not exists financials_html text;
+
+-- Running list of brands heard about and want to look into (like a to-do list for companies).
+create table if not exists public.watchlist (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  done       boolean not null default false,   -- "looked into it"
+  created_at timestamptz not null default now()
+);
+
+alter table public.watchlist enable row level security;
+
+drop policy if exists "owner only" on public.watchlist;
+create policy "owner only" on public.watchlist
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+grant select, insert, update, delete on public.watchlist to authenticated;
+revoke all on public.watchlist from anon;

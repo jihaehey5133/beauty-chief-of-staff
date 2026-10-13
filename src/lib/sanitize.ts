@@ -6,9 +6,14 @@ const colorValue = [/^#[0-9a-f]{3,8}$/i, /^rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(
 // (scripts, event handlers, odd styles) is stripped before saving and before showing.
 export function sanitizeRich(html: string): string {
   return sanitizeHtml(html, {
-    allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "h2", "h3", "blockquote", "mark", "span", "a", "code", "hr"],
+    allowedTags: [
+      "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "mark", "span", "a", "code", "hr",
+      "table", "thead", "tbody", "tfoot", "tr", "th", "td", "sup", "sub",
+    ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
+      td: ["colspan", "rowspan"],
+      th: ["colspan", "rowspan"],
       span: ["style"],
       mark: ["style", "data-color"],
     },

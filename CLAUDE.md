@@ -36,13 +36,20 @@ Never use or expose the Supabase secret / service_role key in client code.
 - `supabase/schema.sql`: full schema and RLS; run in the Supabase SQL Editor
 
 ## Database schema (all tables have RLS: owner email only)
-- `companies`: id, name, category, is_public, ticker, products, founded_year, hq, funding_stage, status, notes, website, created_at
+- `companies`: id, name, category, is_public, ticker, products, founded_year, hq, funding_stage (owner / stage), status (one-line status), notes (summary), website, primer_html + financials_html (sanitized HTML from Word docs, shown in tabs on the company page), created_at
+- `watchlist`: id, name, done ("looked into"), created_at. Small running list on the right of the Companies page; "+ Company" promotes an entry to a real company.
 - `people`: id, name, role, company_id -> companies (set null on delete), background, why_they_matter, created_at
 - `articles`: id, title, url (unique), source, published_at, summary, created_at
 - `article_companies`: (article_id, company_id) join table linking articles to companies
 - `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at
 - `notes`: id, body, company_id -> companies, person_id -> people (at least one required), created_at
 - `library_items`: id, url, kind (youtube|spotify|article), title, description, thumbnail_url, site_name, listened_on (date), topic ("Company / Topic" free text, filter chips on the library page), takeaways (sanitized HTML from the Tiptap editor; old plain text is converted on read, see `src/lib/sanitize.ts`), created_at. Embeds are derived from `url` at render time (`src/lib/embeds.ts`); title/description/thumbnail come from oEmbed or OpenGraph at add time (`src/lib/metadata.ts`, SSRF-guarded).
+
+## Supabase changes: ALWAYS tell Jihae to run the SQL
+The database is NOT changed by pushing code. Whenever a feature needs a new table or column: (1) append the SQL to `supabase/schema.sql` (idempotent: `if not exists`, `drop policy if exists`), (2) paste the exact SQL in chat and tell her to run it in Supabase SQL Editor BEFORE trying the feature, (3) include grants + RLS for new tables, (4) make the code degrade gracefully when the column/table is missing (see `getWatchlist` and `importStarterData`) so she gets a clear message, not a crash. Local and live sites share one database.
+
+## Starter data
+`src/data/seed-companies.json` (generated from Jihae's Word docs in OneDrive "Jihae Learning Corner"): 5 public companies (L'Oréal, Estée Lauder, Shiseido, Kenvue, Amorepacific) and 30 indie/prestige skincare brands with key people and primers. The "Import starter data" button on /companies loads it (idempotent, skips existing). Source docs were compiled 18 Sept 2026; not re-imported automatically. An unused "M&A Overview.docx" exists for a future News/M&A feature.
 
 ## Local development
 - `npm run dev` (uses port 3001 if 3000 is busy), `npm run build`
@@ -60,7 +67,7 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 - Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
 
 ## Status
-Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways).
+Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways). Companies page also has filters (public/private + search), the watchlist panel, a starter-data import, and Primer/Financials tabs on company pages.
 Not built yet: News feed (placeholder page), flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).
 - Dates default to today (America/New_York): new library items get `listened_on = today`, and the date input falls back to today. Keep that convention for any new date field.

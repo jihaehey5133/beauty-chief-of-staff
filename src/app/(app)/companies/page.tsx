@@ -2,15 +2,19 @@ import { Suspense } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import SubmitButton from "@/components/SubmitButton";
+import WatchlistPanel from "@/components/WatchlistPanel";
+import ImportStarter from "@/components/ImportStarter";
 import { Field, inputCls } from "@/components/ui";
 import { getCompanies } from "@/lib/companies";
 import { addCompany } from "./actions";
 
+type Type = "public" | "private";
+
 function AddCompany() {
   return (
-    <details className="group mb-6 rounded-2xl border border-line bg-surface p-4">
+    <details className="group mb-5 rounded-2xl border border-line bg-surface p-4">
       <summary className="cursor-pointer text-sm font-semibold text-aubergine">+ Add a company</summary>
-      <form action={addCompany} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <form action={addCompany} className="mt-4 grid gap-3 sm:grid-cols-2">
         <Field label="Name">
           <input name="name" required className={inputCls} />
         </Field>
@@ -29,7 +33,7 @@ function AddCompany() {
         <Field label="HQ">
           <input name="hq" className={inputCls} />
         </Field>
-        <Field label="Funding stage">
+        <Field label="Funding stage / owner">
           <input name="funding_stage" placeholder="Bootstrapped, Seed, Series A..." className={inputCls} />
         </Field>
         <Field label="Website">
@@ -43,65 +47,126 @@ function AddCompany() {
   );
 }
 
-async function CompaniesTable() {
-  const companies = await getCompanies();
-
-  if (companies.length === 0) {
-    return <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">No companies yet. Add your first one above.</p>;
-  }
-
+function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
-      <table className="w-full min-w-[760px] text-left text-sm">
-        <thead>
-          <tr className="border-b border-line text-[11px] uppercase tracking-[0.1em] text-muted">
-            <th className="px-4 py-3 font-semibold">Company</th>
-            <th className="px-4 py-3 font-semibold">Category</th>
-            <th className="px-4 py-3 font-semibold">Type</th>
-            <th className="px-4 py-3 font-semibold">HQ</th>
-            <th className="px-4 py-3 font-semibold">Stage</th>
-            <th className="px-4 py-3 font-semibold">Key people</th>
-          </tr>
-        </thead>
-        <tbody>
-          {companies.map((c) => (
-            <tr key={c.id} className="border-b border-line last:border-0 hover:bg-bg">
-              <td className="px-4 py-3 align-top">
-                <Link href={`/companies/${c.id}`} className="font-medium text-ink hover:text-aubergine hover:underline">
-                  {c.name}
-                </Link>
-                {c.status && <div className="text-xs text-muted">{c.status}</div>}
-              </td>
-              <td className="px-4 py-3 align-top text-muted">{c.category}</td>
-              <td className="whitespace-nowrap px-4 py-3 align-top text-muted">
-                {c.is_public ? `Public${c.ticker ? ` · ${c.ticker}` : ""}` : "Private"}
-              </td>
-              <td className="px-4 py-3 align-top text-muted">{c.hq}</td>
-              <td className="px-4 py-3 align-top text-muted">{c.funding_stage}</td>
-              <td className="px-4 py-3 align-top">
-                {c.people.map((p) => (
-                  <div key={p.id}>
-                    {p.name}
-                    {p.role && <span className="text-xs text-muted"> · {p.role}</span>}
-                  </div>
-                ))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Link
+      href={href}
+      className={`rounded-full border px-3 py-1 text-xs font-medium ${
+        active ? "border-aubergine bg-aubergine text-surface" : "border-line bg-surface text-ink hover:border-muted"
+      }`}
+    >
+      {children}
+    </Link>
   );
 }
 
-export default function CompaniesPage() {
+function href(type: Type | undefined, q: string | undefined) {
+  const p = new URLSearchParams();
+  if (type) p.set("type", type);
+  if (q) p.set("q", q);
+  const s = p.toString();
+  return s ? `/companies?${s}` : "/companies";
+}
+
+async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?: string; q?: string }> }) {
+  const sp = await searchParams;
+  const type: Type | undefined = sp.type === "public" || sp.type === "private" ? sp.type : undefined;
+  const q = (sp.q ?? "").trim();
+
+  const all = await getCompanies();
+  const needle = q.toLowerCase();
+  const companies = all.filter(
+    (c) =>
+      (!type || c.is_public === (type === "public")) &&
+      (!needle ||
+        [c.name, c.category, c.products, c.hq, c.funding_stage, c.status].some((f) => f?.toLowerCase().includes(needle)) ||
+        c.people.some((p) => p.name.toLowerCase().includes(needle))),
+  );
+
   return (
-    <div className="mx-auto max-w-[1180px]">
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Chip href={href(undefined, q)} active={!type}>
+          All ({all.length})
+        </Chip>
+        <Chip href={href("public", q)} active={type === "public"}>
+          Public ({all.filter((c) => c.is_public).length})
+        </Chip>
+        <Chip href={href("private", q)} active={type === "private"}>
+          Private ({all.filter((c) => !c.is_public).length})
+        </Chip>
+        <form action="/companies" className="ml-auto flex gap-2">
+          {type && <input type="hidden" name="type" value={type} />}
+          <input name="q" defaultValue={q} placeholder="Search companies or people..." className="w-56 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-muted" />
+        </form>
+      </div>
+
+      {all.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">No companies yet. Add one above, or load the starter data below.</p>
+      ) : companies.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">No companies match that.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead>
+              <tr className="border-b border-line text-[11px] uppercase tracking-[0.1em] text-muted">
+                <th className="px-4 py-3 font-semibold">Company</th>
+                <th className="px-4 py-3 font-semibold">Category</th>
+                <th className="px-4 py-3 font-semibold">Type</th>
+                <th className="px-4 py-3 font-semibold">HQ</th>
+                <th className="px-4 py-3 font-semibold">Owner / stage</th>
+                <th className="px-4 py-3 font-semibold">Key people</th>
+              </tr>
+            </thead>
+            <tbody>
+              {companies.map((c) => (
+                <tr key={c.id} className="border-b border-line last:border-0 hover:bg-bg">
+                  <td className="max-w-[220px] px-4 py-3 align-top">
+                    <Link href={`/companies/${c.id}`} className="font-medium text-ink hover:text-aubergine hover:underline">
+                      {c.name}
+                    </Link>
+                    {c.status && <div className="text-xs text-muted">{c.status}</div>}
+                  </td>
+                  <td className="px-4 py-3 align-top text-muted">{c.category}</td>
+                  <td className="whitespace-nowrap px-4 py-3 align-top text-muted">
+                    {c.is_public ? `Public${c.ticker ? ` · ${c.ticker}` : ""}` : "Private"}
+                  </td>
+                  <td className="px-4 py-3 align-top text-muted">{c.hq}</td>
+                  <td className="max-w-[220px] px-4 py-3 align-top text-muted">{c.funding_stage}</td>
+                  <td className="px-4 py-3 align-top">
+                    {c.people.map((p) => (
+                      <div key={p.id}>
+                        {p.name}
+                        {p.role && <span className="text-xs text-muted"> · {p.role}</span>}
+                      </div>
+                    ))}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function CompaniesPage(props: PageProps<"/companies">) {
+  return (
+    <div className="mx-auto max-w-[1280px]">
       <PageHeader eyebrow="CRM" title="Companies" />
-      <AddCompany />
-      <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
-        <CompaniesTable />
-      </Suspense>
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          <AddCompany />
+          <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+            <CompaniesTable searchParams={props.searchParams} />
+          </Suspense>
+          <ImportStarter />
+        </div>
+        <Suspense fallback={<p className="text-sm text-muted">Loading...</p>}>
+          <WatchlistPanel />
+        </Suspense>
+      </div>
     </div>
   );
 }

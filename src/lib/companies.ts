@@ -22,6 +22,8 @@ export type Company = {
   status: string | null;
   notes: string | null;
   website: string | null;
+  primer_html: string | null;
+  financials_html: string | null;
 };
 
 export type CompanyWithPeople = Company & { people: Pick<Person, "id" | "name" | "role">[] };
