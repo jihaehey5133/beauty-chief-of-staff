@@ -74,9 +74,31 @@ export default function ImageGallery({
   missing?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
+  const [replaceIds, setReplaceIds] = useState<string[] | null>(null); // old photo(s) to delete once the new one is in
+  const [pending, startTransition] = useTransition();
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = images.find((i) => i.id === activeId) ?? null;
-  const strip = variant === "strip";
+  const strip = variant === "strip"; // people: exactly one photo
+  const shown = strip ? images.slice(0, 1) : images;
+  const hasPhoto = strip && images.length > 0;
+
+  function removePhoto() {
+    if (!confirm("Remove this photo?")) return;
+    startTransition(async () => {
+      for (const i of images) await deleteImage(i.id, target.companyId);
+    });
+  }
+
+  function afterUpload() {
+    const old = replaceIds;
+    setAdding(false);
+    setReplaceIds(null);
+    if (old && old.length > 0) {
+      startTransition(async () => {
+        for (const id of old) await deleteImage(id, target.companyId);
+      });
+    }
+  }
 
   if (missing) {
     return (
@@ -92,7 +114,7 @@ export default function ImageGallery({
   return (
     <div className={strip ? "max-w-[392px] shrink-0" : ""}>
       <div className="flex flex-wrap gap-3">
-        {images.map((i) => (
+        {shown.map((i) => (
           <div key={i.id} className="w-36 sm:w-[184px]">
             <button type="button" onClick={() => setActiveId(i.id)} className="block w-full" title={i.caption ?? "Click to enlarge"}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -101,20 +123,41 @@ export default function ImageGallery({
             {!strip && i.caption && <div className="mt-1 line-clamp-2 text-xs text-muted">{i.caption}</div>}
           </div>
         ))}
-        <button
-          type="button"
-          onClick={() => setAdding((v) => !v)}
-          aria-label="Add a picture"
-          title="Add a picture"
-          className={`${tile} grid place-items-center border-2 border-dashed border-line text-3xl text-muted hover:border-muted hover:text-ink`}
-        >
-          +
-        </button>
+        {!hasPhoto && (
+          <button
+            type="button"
+            onClick={() => setAdding((v) => !v)}
+            aria-label="Add a picture"
+            title="Add a picture"
+            className={`${tile} grid place-items-center border-2 border-dashed border-line text-3xl text-muted hover:border-muted hover:text-ink`}
+          >
+            +
+          </button>
+        )}
       </div>
+
+      {hasPhoto && (
+        <div className="mt-2 flex gap-3 text-xs">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => {
+              setReplaceIds(images.map((i) => i.id));
+              setAdding((v) => !v);
+            }}
+            className="text-muted underline hover:text-ink"
+          >
+            {adding ? "Cancel" : "Replace photo"}
+          </button>
+          <button type="button" disabled={pending} onClick={removePhoto} className="text-muted underline hover:text-drop">
+            {pending ? "Working..." : "Remove photo"}
+          </button>
+        </div>
+      )}
 
       {adding && (
         <div className={`mt-3 ${strip ? "w-[min(360px,80vw)]" : ""}`}>
-          <ImageUploader target={target} onDone={() => setAdding(false)} />
+          <ImageUploader target={target} single={strip} onDone={afterUpload} />
         </div>
       )}
 

@@ -67,17 +67,17 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
                 />
                 <div className="min-w-0">
                   <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
-                  {p.role && <div className="text-sm text-muted">{p.role}</div>}
+                  {p.role && <div className="text-[15px] text-muted">{p.role}</div>}
                 </div>
               </div>
               {p.background && (
-                <p className="mt-2 whitespace-pre-wrap text-sm">
+                <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
                   {p.background}
                 </p>
               )}
               {p.why_they_matter && (
-                <p className="mt-2 whitespace-pre-wrap text-sm">
+                <p className="mt-2 whitespace-pre-wrap text-base leading-relaxed">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Why they matter </span>
                   {p.why_they_matter}
                 </p>

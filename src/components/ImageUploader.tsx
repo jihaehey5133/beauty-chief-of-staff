@@ -12,7 +12,7 @@ const SETUP_HINT = 'Pictures are not set up in your database yet. In Supabase, o
 
 // Three ways to add pictures: drag files in, click to choose / click then Ctrl+V to paste a screenshot,
 // or paste a link (the app downloads and keeps its own copy).
-export default function ImageUploader({ target, onDone }: { target: ImageTarget; onDone?: () => void }) {
+export default function ImageUploader({ target, onDone, single = false }: { target: ImageTarget; onDone?: () => void; single?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [message, setMessage] = useState<{ error?: string; ok?: string }>({});
@@ -20,7 +20,7 @@ export default function ImageUploader({ target, onDone }: { target: ImageTarget;
   const fileInput = useRef<HTMLInputElement>(null);
 
   async function uploadFiles(files: File[]) {
-    const images = files.filter((f) => f.type.startsWith("image/"));
+    const images = files.filter((f) => f.type.startsWith("image/")).slice(0, single ? 1 : undefined);
     if (images.length === 0) {
       setMessage({ error: "That wasn't a picture. Use JPG, PNG, WebP or GIF." });
       return;
@@ -102,10 +102,10 @@ export default function ImageUploader({ target, onDone }: { target: ImageTarget;
           "Uploading..."
         ) : (
           <>
-            <strong className="text-ink">Drop pictures here</strong>, click to choose files, or click here and press <kbd className="rounded border border-line px-1">Ctrl</kbd>+<kbd className="rounded border border-line px-1">V</kbd> to paste a screenshot.
+            <strong className="text-ink">{single ? "Drop a picture here" : "Drop pictures here"}</strong>, click to choose {single ? "a file" : "files"}, or click here and press <kbd className="rounded border border-line px-1">Ctrl</kbd>+<kbd className="rounded border border-line px-1">V</kbd> to paste a screenshot.
           </>
         )}
-        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => void uploadFiles([...(e.target.files ?? [])])} />
+        <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple={!single} hidden onChange={(e) => void uploadFiles([...(e.target.files ?? [])])} />
       </div>
 
       <div className="flex gap-2">
