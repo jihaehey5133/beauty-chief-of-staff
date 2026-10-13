@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { detectEmbed, normalizeUrl } from "@/lib/embeds";
 import { fetchMetadata } from "@/lib/metadata";
 import { text } from "@/lib/form";
+import { todayStr } from "@/lib/dates";
+import { hasContent, sanitizeRich } from "@/lib/sanitize";
 
 export async function addLibraryItem(_prev: { error?: string } | undefined, formData: FormData) {
   const url = normalizeUrl(String(formData.get("url") ?? ""));
@@ -17,7 +19,7 @@ export async function addLibraryItem(_prev: { error?: string } | undefined, form
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("library_items")
-    .insert({ url, kind, ...meta })
+    .insert({ url, kind, ...meta, listened_on: todayStr() }) // the date defaults to today
     .select("id")
     .single();
   if (error) return { error: error.message };
@@ -33,9 +35,20 @@ export async function updateLibraryItem(id: string, formData: FormData) {
     .update({
       title: text(formData, "title") ?? "Untitled",
       description: text(formData, "description"),
-      listened_on: text(formData, "listened_on"),
-      takeaways: text(formData, "takeaways"),
+      listened_on: text(formData, "listened_on") ?? todayStr(),
     })
+    .eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/library");
+  revalidatePath(`/library/${id}`);
+}
+
+export async function saveTakeaways(id: string, html: string) {
+  const clean = sanitizeRich(html);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("library_items")
+    .update({ takeaways: hasContent(clean) ? clean : null })
     .eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/library");
