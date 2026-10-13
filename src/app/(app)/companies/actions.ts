@@ -5,6 +5,23 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { text } from "@/lib/form";
 import { hasContent, sanitizeRich } from "@/lib/sanitize";
+import { IMAGE_BUCKET } from "@/lib/images";
+
+// Delete the picture FILES belonging to these people/companies (the table rows go away with the cascade).
+async function removeStoredPictures(companyId: string | null, personIds: string[]) {
+  try {
+    const supabase = await createClient();
+    const filters: string[] = [];
+    if (companyId) filters.push(`company_id.eq.${companyId}`);
+    if (personIds.length) filters.push(`person_id.in.(${personIds.join(",")})`);
+    if (filters.length === 0) return;
+    const { data } = await supabase.from("images").select("path").or(filters.join(","));
+    const paths = (data ?? []).map((r) => r.path as string);
+    if (paths.length) await supabase.storage.from(IMAGE_BUCKET).remove(paths);
+  } catch {
+    // pictures not set up yet: nothing to clean
+  }
+}
 
 function companyFields(fd: FormData) {
   const year = Number(fd.get("founded_year"));
@@ -41,6 +58,8 @@ export async function updateCompany(id: string, formData: FormData) {
 
 export async function deleteCompany(id: string) {
   const supabase = await createClient();
+  const { data: people } = await supabase.from("people").select("id").eq("company_id", id);
+  await removeStoredPictures(id, (people ?? []).map((p) => p.id as string));
   const { error } = await supabase.from("companies").delete().eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/companies");
@@ -73,6 +92,7 @@ export async function updatePerson(id: string, companyId: string, formData: Form
 }
 
 export async function deletePerson(id: string, companyId: string) {
+  await removeStoredPictures(null, [id]);
   const supabase = await createClient();
   const { error } = await supabase.from("people").delete().eq("id", id);
   if (error) throw new Error(error.message);
@@ -102,6 +122,19 @@ export async function updateNote(id: string, companyId: string, html: string) {
 export async function deleteNote(id: string, companyId: string) {
   const supabase = await createClient();
   const { error } = await supabase.from("notes").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath(`/companies/${companyId}`);
+}
+
+// Save one of the long documents (primer / financials). Stored as cleaned-up HTML.
+export async function saveDocument(companyId: string, field: "primer_html" | "financials_html", html: string) {
+  if (field !== "primer_html" && field !== "financials_html") throw new Error("Unknown document.");
+  const clean = sanitizeRich(html);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("companies")
+    .update({ [field]: hasContent(clean) ? clean : null })
+    .eq("id", companyId);
   if (error) throw new Error(error.message);
   revalidatePath(`/companies/${companyId}`);
 }

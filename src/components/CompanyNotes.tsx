@@ -2,8 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { addNote, updateNote, deleteNote } from "@/app/(app)/companies/actions";
-import RichEditor from "@/components/RichEditor";
+import dynamic from "next/dynamic";
 import { buttonCls } from "@/components/ui";
+
+// The editor library only runs in the browser (it is only needed once you click Edit/Add).
+const RichEditor = dynamic(() => import("@/components/RichEditor"), {
+  ssr: false,
+  loading: () => <p className="rounded-xl border border-line p-4 text-sm text-muted">Loading editor...</p>,
+});
 
 export type NoteView = { id: string; html: string; date: string };
 

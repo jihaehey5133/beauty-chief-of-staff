@@ -93,3 +93,9 @@ body {
 .rich th { background: var(--bg); font-weight: 600; }
 .rich td p, .rich th p { margin: 0; }
 .rich sup { font-size: 0.75em; vertical-align: super; }
+
+/* Table editing (primers): selected cells and cell positioning. */
+.rich td, .rich th { position: relative; }
+.rich .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--aubergine) 14%, transparent); pointer-events: none; }
+.rich .tableWrapper { overflow-x: auto; }
+.rich .tableWrapper table { display: table; }

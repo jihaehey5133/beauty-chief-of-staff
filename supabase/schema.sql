@@ -171,3 +171,53 @@ create policy "owner only" on public.watchlist
 
 grant select, insert, update, delete on public.watchlist to authenticated;
 revoke all on public.watchlist from anon;
+
+-- ---------- Pictures (people photos, product / logo galleries) ----------
+-- Files live in a PRIVATE storage bucket; the `images` table says which person/company each belongs to.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('images', 'images', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+on conflict (id) do update
+  set public = false, file_size_limit = 10485760, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+
+drop policy if exists "owner read images"   on storage.objects;
+drop policy if exists "owner upload images" on storage.objects;
+drop policy if exists "owner update images" on storage.objects;
+drop policy if exists "owner delete images" on storage.objects;
+
+create policy "owner read images" on storage.objects
+  for select to authenticated
+  using (bucket_id = 'images' and (auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+create policy "owner upload images" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'images' and (auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+create policy "owner update images" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'images' and (auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+create policy "owner delete images" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'images' and (auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+create table if not exists public.images (
+  id         uuid primary key default gen_random_uuid(),
+  company_id uuid references public.companies(id) on delete cascade,
+  person_id  uuid references public.people(id) on delete cascade,
+  path       text not null,          -- file location inside the "images" bucket
+  caption    text,
+  created_at timestamptz not null default now(),
+  check (company_id is not null or person_id is not null)
+);
+
+create index if not exists images_company_idx on public.images (company_id);
+create index if not exists images_person_idx on public.images (person_id);
+
+alter table public.images enable row level security;
+
+drop policy if exists "owner only" on public.images;
+create policy "owner only" on public.images
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+grant select, insert, update, delete on public.images to authenticated;
+revoke all on public.images from anon;

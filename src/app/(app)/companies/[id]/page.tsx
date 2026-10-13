@@ -12,6 +12,9 @@ import { sanitizeRich, storedToHtml } from "@/lib/sanitize";
 import CompanyDetails from "@/components/CompanyDetails";
 import CompanyNotes from "@/components/CompanyNotes";
 import Tabs from "@/components/Tabs";
+import DocPanel from "@/components/DocPanel";
+import ImageGallery from "@/components/ImageGallery";
+import { getImages } from "@/lib/images";
 import { addPerson, updatePerson, deletePerson } from "../actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,7 +46,8 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
   if (!UUID.test(id)) notFound();
   const company = await getCompany(id);
   if (!company) notFound();
-  const [people, notes] = await Promise.all([getPeople(id), getCompanyNotes(id)]);
+  const people = await getPeople(id);
+  const [notes, pictures] = await Promise.all([getCompanyNotes(id), getImages(id, people.map((p) => p.id))]);
   const site = company.website ? normalizeUrl(company.website) : null;
 
   const overviewBlock = (
@@ -53,8 +57,18 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
         <ul className="space-y-3">
           {people.map((p) => (
             <li key={p.id} className="rounded-xl border border-line p-4">
-              <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
-              {p.role && <div className="text-sm text-muted">{p.role}</div>}
+              <div className="flex items-start gap-4">
+                <ImageGallery
+                  variant="strip"
+                  images={pictures.images.filter((i) => i.person_id === p.id)}
+                  target={{ kind: "person", targetId: p.id, companyId: id }}
+                  missing={pictures.missing}
+                />
+                <div className="min-w-0">
+                  <div className="font-serif text-2xl leading-tight text-aubergine">{p.name}</div>
+                  {p.role && <div className="text-sm text-muted">{p.role}</div>}
+                </div>
+              </div>
               {p.background && (
                 <p className="mt-2 whitespace-pre-wrap text-sm">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Background </span>
@@ -87,6 +101,15 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
             <SubmitButton pendingText="Adding...">Add person</SubmitButton>
           </form>
         </details>
+      </Panel>
+
+      <Panel title="Pictures">
+        <p className="mb-3 text-xs text-muted">Products, logo, packaging, anything worth remembering.</p>
+        <ImageGallery
+          images={pictures.images.filter((i) => i.company_id === id)}
+          target={{ kind: "company", targetId: id, companyId: id }}
+          missing={pictures.missing}
+        />
       </Panel>
 
       <Panel title="Notes">
@@ -122,22 +145,27 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
-          {company.primer_html || company.financials_html ? (
-            <Tabs
-              tabs={[
-                { id: "overview", label: "Overview" },
-                ...(company.primer_html ? [{ id: "primer", label: "Primer" }] : []),
-                ...(company.financials_html ? [{ id: "financials", label: "Financials" }] : []),
-              ]}
-              panels={{
-                overview: overviewBlock,
-                primer: company.primer_html ? <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(company.primer_html) }} /> : null,
-                financials: company.financials_html ? <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(company.financials_html) }} /> : null,
-              }}
-            />
-          ) : (
-            overviewBlock
-          )}
+          <Tabs
+            tabs={[
+              { id: "overview", label: "Overview" },
+              { id: "primer", label: "Primer" },
+              ...(company.financials_html ? [{ id: "financials", label: "Financials" }] : []),
+            ]}
+            panels={{
+              overview: overviewBlock,
+              primer: (
+                <DocPanel
+                  companyId={id}
+                  field="primer_html"
+                  html={company.primer_html ? sanitizeRich(company.primer_html) : ""}
+                  emptyText="No primer yet. Click Edit to write one: history, products, leadership, what to remember."
+                />
+              ),
+              financials: company.financials_html ? (
+                <DocPanel companyId={id} field="financials_html" html={sanitizeRich(company.financials_html)} emptyText="" />
+              ) : null,
+            }}
+          />
         </div>
 
         <CompanyDetails

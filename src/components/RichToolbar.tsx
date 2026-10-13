@@ -34,7 +34,7 @@ function Btn({ onClick, active, label, children }: { onClick: () => void; active
 }
 
 // Formatting buttons above the rich text editor.
-export default function RichToolbar({ editor }: { editor: Editor }) {
+export default function RichToolbar({ editor, tables = false }: { editor: Editor; tables?: boolean }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -44,6 +44,7 @@ export default function RichToolbar({ editor }: { editor: Editor }) {
       highlight: e.isActive("highlight"),
       bullet: e.isActive("bulletList"),
       ordered: e.isActive("orderedList"),
+      inTable: e.isActive("table"),
       size: (e.getAttributes("textStyle").fontSize as string | undefined) ?? "",
     }),
   });
@@ -102,6 +103,33 @@ export default function RichToolbar({ editor }: { editor: Editor }) {
       <Btn label="Default text color" onClick={() => editor.chain().focus().unsetColor().run()}>
         <span className="text-xs underline">Reset</span>
       </Btn>
+      {tables && (
+        <>
+          <span className="mx-1 h-5 w-px bg-line" />
+          <Btn label="Insert table" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+            <span className="text-xs">Table</span>
+          </Btn>
+          {s.inTable && (
+            <>
+              <Btn label="Add row below" onClick={() => editor.chain().focus().addRowAfter().run()}>
+                <span className="text-xs">+Row</span>
+              </Btn>
+              <Btn label="Add column right" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+                <span className="text-xs">+Col</span>
+              </Btn>
+              <Btn label="Delete row" onClick={() => editor.chain().focus().deleteRow().run()}>
+                <span className="text-xs">−Row</span>
+              </Btn>
+              <Btn label="Delete column" onClick={() => editor.chain().focus().deleteColumn().run()}>
+                <span className="text-xs">−Col</span>
+              </Btn>
+              <Btn label="Delete table" onClick={() => editor.chain().focus().deleteTable().run()}>
+                <span className="text-xs text-drop">Del table</span>
+              </Btn>
+            </>
+          )}
+        </>
+      )}
     </div>
   );
 }

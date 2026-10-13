@@ -37,6 +37,7 @@ Never use or expose the Supabase secret / service_role key in client code.
 
 ## Database schema (all tables have RLS: owner email only)
 - `companies`: id, name, category, is_public, ticker, products, founded_year, hq, funding_stage (owner / stage), status (one-line status), notes (summary), website, primer_html + financials_html (sanitized HTML from Word docs, shown in tabs on the company page), created_at
+- `images`: id, company_id / person_id (one of them), path (file inside the private `images` storage bucket), caption, created_at. Uploaded from the browser straight to Supabase Storage (resized to max 1600px WebP first, `src/lib/image-client.ts`); pasted links are downloaded server-side (SSRF-guarded, 8 MB cap) and stored as our own copy. Displayed through 1-hour signed URLs (`getImages`). Deleting a person/company also deletes their files.
 - `watchlist`: id, name, done ("looked into"), created_at. Small running list on the right of the Companies page; "+ Company" promotes an entry to a real company.
 - `people`: id, name, role, company_id -> companies (set null on delete), background, why_they_matter, created_at
 - `articles`: id, title, url (unique), source, published_at, summary, created_at
@@ -47,6 +48,9 @@ Never use or expose the Supabase secret / service_role key in client code.
 
 ## Supabase changes: ALWAYS tell Jihae to run the SQL
 The database is NOT changed by pushing code. Whenever a feature needs a new table or column: (1) append the SQL to `supabase/schema.sql` (idempotent: `if not exists`, `drop policy if exists`), (2) paste the exact SQL in chat and tell her to run it in Supabase SQL Editor BEFORE trying the feature, (3) include grants + RLS for new tables, (4) make the code degrade gracefully when the column/table is missing (see `getWatchlist` and `importStarterData`) so she gets a clear message, not a crash. Local and live sites share one database.
+
+## Pictures and editable documents
+People get a small photo strip, companies a "Pictures" gallery (drag/drop, click-to-choose, click then Ctrl+V paste, or paste a link). The Primer (and Financials) tab has an Edit button: `DocPanel` + `RichEditor` with tables enabled (round-trip tested on the real primers: tables, links, headings survive). Tiptap's table extension crashes when evaluated on the server, so `RichEditor` must be loaded with `next/dynamic` and `ssr: false` (see `DocPanel`, `CompanyNotes`).
 
 ## Starter data
 `src/data/seed-companies.json` (generated from Jihae's Word docs in OneDrive "Jihae Learning Corner"): 5 public companies (L'Oréal, Estée Lauder, Shiseido, Kenvue, Amorepacific) and 30 indie/prestige skincare brands with key people and primers. The "Import starter data" button on /companies loads it (idempotent, skips existing). Source docs were compiled 18 Sept 2026; not re-imported automatically. An unused "M&A Overview.docx" exists for a future News/M&A feature.

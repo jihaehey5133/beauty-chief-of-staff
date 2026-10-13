@@ -29,7 +29,7 @@ function isPrivateIp(ip: string): boolean {
   return true;
 }
 
-async function assertPublicHost(url: URL) {
+export async function assertPublicHost(url: URL) {
   if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("bad protocol");
   const host = url.hostname;
   if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) throw new Error("private host");
