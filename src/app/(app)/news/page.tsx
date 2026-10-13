@@ -1,8 +1,10 @@
+import PageHeader from "@/components/PageHeader";
+
 export default function Page() {
   return (
-    <div>
-      <h1 className="text-2xl font-semibold text-stone-900">News</h1>
-      <p className="text-stone-500">Placeholder. This feature is coming soon.</p>
+    <div className="mx-auto max-w-[1180px]">
+      <PageHeader eyebrow="Industry" title="News" />
+      <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">Coming soon: daily beauty industry news, M&amp;A and public company updates.</p>
     </div>
   );
 }

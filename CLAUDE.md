@@ -49,3 +49,15 @@ Never use or expose the Supabase secret / service_role key in client code.
 
 ## Suggested next steps
 1. To-Do page (CRUD on `tasks`), 2. Companies CRM and people, 3. News feed ingestion (RSS/news API, link to companies), 4. Notes, 5. Flashcard mode.
+
+## Design system
+Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavender, serif headings). Tokens live in `src/app/globals.css` (light + dark) and are exposed as Tailwind colors: `bg`, `surface`, `ink`, `muted`, `line`, `aubergine`, `pistachio(-ink)`, `lavender`, `drop`, `urgent`, `important`, `todo` (+ `-bg` variants). Fonts: Instrument Serif (`font-serif`, headings and big numbers) and Inter (body). Patterns: small uppercase "eyebrow" labels, big serif counters (`Stats`), bucketed card lists with a colored left stripe (`Bucket`/`TaskRow`), rounded panels. Reuse `PageHeader`, `Stats`, `Bucket` for new pages.
+
+## Gotchas
+- `cacheComponents: true` is on in `next.config.ts`: do NOT use `export const dynamic`; any page reading cookies/Supabase data must render its data-driven part inside `<Suspense>` (see `src/app/(app)/todo/page.tsx`).
+- Dates are `YYYY-MM-DD` strings in America/New_York (`src/lib/dates.ts`); the server runs in UTC.
+- Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
+
+## Status
+Built: login, To-Do (add/complete/delete, due date, optional company link), dashboard home. Placeholders: News, Companies.
+Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).

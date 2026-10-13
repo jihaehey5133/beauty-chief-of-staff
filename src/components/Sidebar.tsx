@@ -6,7 +6,7 @@ import { signOut } from "@/app/login/actions";
 
 const links = [
   { href: "/", label: "Home" },
-  { href: "/todo", label: "To-Do" },
+  { href: "/todo", label: "To-do" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
 ];
@@ -14,18 +14,29 @@ const links = [
 export default function Sidebar() {
   const pathname = usePathname();
   return (
-    <aside className="flex w-56 shrink-0 flex-col border-r border-stone-200 bg-white p-4">
-      <div className="mb-6 text-lg font-semibold text-stone-900">Chief of Staff</div>
+    <aside className="sticky top-0 flex h-screen w-56 shrink-0 flex-col border-r border-line bg-surface p-5 max-md:hidden">
+      <div className="mb-8">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">Private</div>
+        <div className="font-serif text-3xl leading-none text-aubergine">Chief of Staff</div>
+      </div>
       <nav className="flex flex-1 flex-col gap-1">
-        {links.map((l) => (
-          <Link key={l.href} href={l.href}
-            className={`rounded-md px-3 py-2 text-sm ${pathname === l.href ? "bg-stone-900 text-white" : "text-stone-700 hover:bg-stone-100"}`}>
-            {l.label}
-          </Link>
-        ))}
+        {links.map((l) => {
+          const active = l.href === "/" ? pathname === "/" : pathname.startsWith(l.href);
+          return (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                active ? "bg-aubergine text-surface" : "text-ink hover:bg-bg"
+              }`}
+            >
+              {l.label}
+            </Link>
+          );
+        })}
       </nav>
       <form action={signOut}>
-        <button className="w-full rounded-md px-3 py-2 text-left text-sm text-stone-500 hover:bg-stone-100">Sign out</button>
+        <button className="w-full rounded-lg px-3 py-2 text-left text-xs text-muted underline hover:text-ink">Sign out</button>
       </form>
     </aside>
   );

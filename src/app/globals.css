@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
+/* Design tokens: aubergine / pistachio / lavender, light + dark. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --bg: #f7f5f8;
+  --surface: #ffffff;
+  --ink: #24172b;
+  --muted: #6b5f72;
+  --line: #e4dde8;
+  --aubergine: #3d1f4a;
+  --pistachio: #93c572;
+  --pistachio-ink: #4d7a2f;
+  --lavender: #cdb8e0;
+  --drop: #c8343f;
+  --drop-bg: #fbe9ea;
+  --urgent: #d9782d;
+  --urgent-bg: #fcf0e4;
+  --important: #c9a227;
+  --important-bg: #faf4dc;
+  --todo: #4d7a2f;
+  --todo-bg: #edf5e6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --bg: #17101b;
+    --surface: #211828;
+    --ink: #efe8f3;
+    --muted: #a99cb1;
+    --line: #352a3c;
+    --aubergine: #cdb8e0;
+    --pistachio: #a6d585;
+    --pistachio-ink: #b5e094;
+    --lavender: #8b6fa6;
+    --drop: #f07a82;
+    --drop-bg: #3a1b20;
+    --urgent: #f0a35f;
+    --urgent-bg: #3a2717;
+    --important: #e3c55a;
+    --important-bg: #352c12;
+    --todo: #a6d585;
+    --todo-bg: #1f2e17;
   }
 }
 
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-aubergine: var(--aubergine);
+  --color-pistachio: var(--pistachio);
+  --color-pistachio-ink: var(--pistachio-ink);
+  --color-lavender: var(--lavender);
+  --color-drop: var(--drop);
+  --color-drop-bg: var(--drop-bg);
+  --color-urgent: var(--urgent);
+  --color-urgent-bg: var(--urgent-bg);
+  --color-important: var(--important);
+  --color-important-bg: var(--important-bg);
+  --color-todo: var(--todo);
+  --color-todo-bg: var(--todo-bg);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument), Georgia, "Times New Roman", serif;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
 }
