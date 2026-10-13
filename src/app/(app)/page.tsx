@@ -3,19 +3,14 @@ import Link from "next/link";
 import { connection } from "next/server";
 import PageHeader from "@/components/PageHeader";
 import TodoPanel from "@/components/TodoPanel";
+import { Panel } from "@/components/ui";
 import { formatLong, greeting } from "@/lib/dates";
 
-function Panel({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
+function OpenLink({ href }: { href: string }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-[18px]">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="font-serif text-[28px] font-normal leading-tight text-aubergine">{title}</h2>
-        <Link href={href} className="text-xs text-muted underline">
-          Open
-        </Link>
-      </div>
-      {children}
-    </section>
+    <Link href={href} className="text-xs text-muted underline">
+      Open
+    </Link>
   );
 }
 
@@ -35,11 +30,14 @@ async function HomeContent() {
 
       <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
-          <Panel title="News" href="/news">
+          <Panel title="News" action={<OpenLink href="/news" />}>
             <p className="text-sm text-muted">Daily beauty industry news, M&amp;A and public company updates will show up here.</p>
           </Panel>
-          <Panel title="Companies" href="/companies">
-            <p className="text-sm text-muted">Your brand and founder CRM will show up here.</p>
+          <Panel title="Companies" action={<OpenLink href="/companies" />}>
+            <p className="text-sm text-muted">Your beauty brands and the people who lead them.</p>
+          </Panel>
+          <Panel title="Library" action={<OpenLink href="/library" />}>
+            <p className="text-sm text-muted">Videos, podcasts and articles you want to remember, with your takeaways.</p>
           </Panel>
         </div>
         <TodoPanel />

@@ -9,6 +9,7 @@ const links = [
   { href: "/todo", label: "To-do" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
+  { href: "/library", label: "Library" },
 ];
 
 export default function Sidebar() {

@@ -42,13 +42,14 @@ Never use or expose the Supabase secret / service_role key in client code.
 - `article_companies`: (article_id, company_id) join table linking articles to companies
 - `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at
 - `notes`: id, body, company_id -> companies, person_id -> people (at least one required), created_at
+- `library_items`: id, url, kind (youtube|spotify|article), title, description, thumbnail_url, site_name, listened_on (date), takeaways, created_at. Embeds are derived from `url` at render time (`src/lib/embeds.ts`); title/description/thumbnail come from oEmbed or OpenGraph at add time (`src/lib/metadata.ts`, SSRF-guarded).
 
 ## Local development
 - `npm run dev` (uses port 3001 if 3000 is busy), `npm run build`
 - Project lives at `C:\Users\jihae\code\beauty-chief-of-staff` (deliberately outside OneDrive)
 
 ## Suggested next steps
-1. To-Do page (CRUD on `tasks`), 2. Companies CRM and people, 3. News feed ingestion (RSS/news API, link to companies), 4. Notes, 5. Flashcard mode.
+1. News feed ingestion (RSS/news API, link to companies), 2. Flashcard mode for people/companies, 3. Link library items and articles to companies.
 
 ## Design system
 Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavender, serif headings). Tokens live in `src/app/globals.css` (light + dark) and are exposed as Tailwind colors: `bg`, `surface`, `ink`, `muted`, `line`, `aubergine`, `pistachio(-ink)`, `lavender`, `drop`, `urgent`, `important`, `todo` (+ `-bg` variants). Fonts: Instrument Serif (`font-serif`, headings and big numbers) and Inter (body). Patterns: small uppercase "eyebrow" labels, big serif counters (`Stats`), rounded panels with serif titles (italic green accent word, e.g. "To-dos"). Reuse `PageHeader`, `Stats` and the panel style for new pages.
@@ -59,5 +60,6 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 - Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
 
 ## Status
-Built: login, To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but are unused), dashboard home (News and Companies placeholders left, to-do panel right). Placeholders: News, Companies.
+Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways).
+Not built yet: News feed (placeholder page), flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).

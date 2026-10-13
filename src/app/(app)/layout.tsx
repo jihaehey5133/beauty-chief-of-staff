@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Sidebar from "@/components/Sidebar";
 
@@ -6,12 +7,15 @@ const mobileLinks = [
   { href: "/todo", label: "To-do" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
+  { href: "/library", label: "Library" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen bg-bg">
-      <Sidebar />
+      <Suspense fallback={<aside className="w-56 shrink-0 border-r border-line bg-surface max-md:hidden" />}>
+        <Sidebar />
+      </Suspense>
       <div className="min-w-0 flex-1">
         {/* On phones the sidebar becomes a simple top bar */}
         <nav className="flex gap-4 overflow-x-auto border-b border-line bg-surface px-5 py-3 text-sm md:hidden">

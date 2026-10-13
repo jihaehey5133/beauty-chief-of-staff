@@ -116,3 +116,31 @@ create policy "owner only" on public.notes
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 revoke all on all tables in schema public from anon;
+
+-- ---------- Library (videos, podcasts, articles) ----------
+-- Added after the first version: run this block on its own if the tables above already exist.
+
+create table if not exists public.library_items (
+  id            uuid primary key default gen_random_uuid(),
+  url           text not null,
+  kind          text not null default 'article' check (kind in ('youtube', 'spotify', 'article')),
+  title         text not null,
+  description   text,
+  thumbnail_url text,
+  site_name     text,
+  listened_on   date,          -- the day you watched / listened / read it
+  takeaways     text,
+  created_at    timestamptz not null default now()
+);
+
+create index if not exists library_items_listened_on_idx on public.library_items (listened_on desc);
+
+alter table public.library_items enable row level security;
+
+create policy "owner only" on public.library_items
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+grant select, insert, update, delete on public.library_items to authenticated;
+revoke all on public.library_items from anon;
