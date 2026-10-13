@@ -42,7 +42,7 @@ Never use or expose the Supabase secret / service_role key in client code.
 - `article_companies`: (article_id, company_id) join table linking articles to companies
 - `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at
 - `notes`: id, body, company_id -> companies, person_id -> people (at least one required), created_at
-- `library_items`: id, url, kind (youtube|spotify|article), title, description, thumbnail_url, site_name, listened_on (date), takeaways (sanitized HTML from the Tiptap editor; old plain text is converted on read, see `src/lib/sanitize.ts`), created_at. Embeds are derived from `url` at render time (`src/lib/embeds.ts`); title/description/thumbnail come from oEmbed or OpenGraph at add time (`src/lib/metadata.ts`, SSRF-guarded).
+- `library_items`: id, url, kind (youtube|spotify|article), title, description, thumbnail_url, site_name, listened_on (date), topic ("Company / Topic" free text, filter chips on the library page), takeaways (sanitized HTML from the Tiptap editor; old plain text is converted on read, see `src/lib/sanitize.ts`), created_at. Embeds are derived from `url` at render time (`src/lib/embeds.ts`); title/description/thumbnail come from oEmbed or OpenGraph at add time (`src/lib/metadata.ts`, SSRF-guarded).
 
 ## Local development
 - `npm run dev` (uses port 3001 if 3000 is busy), `npm run build`
@@ -64,4 +64,4 @@ Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom
 Not built yet: News feed (placeholder page), flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).
 - Dates default to today (America/New_York): new library items get `listened_on = today`, and the date input falls back to today. Keep that convention for any new date field.
-- Rich text: `src/components/TakeawaysEditor.tsx` (Tiptap: bold/italic/underline/highlight, bullets/numbers, color, size). Read view shows saved HTML; "Edit" switches to the editor. Always run HTML through `sanitizeRich` before saving and before rendering.
+- Rich text: `src/components/ItemNotes.tsx` + `RichToolbar.tsx` (Tiptap: bold/italic/underline/highlight, bullets/numbers, color, size). One section holds title, date, topic, description and takeaways: one Edit button opens all of it, one Save (`saveLibraryItem`) closes it. Always run HTML through `sanitizeRich` before saving and before rendering.

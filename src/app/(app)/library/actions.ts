@@ -28,7 +28,9 @@ export async function addLibraryItem(_prev: { error?: string } | undefined, form
   redirect(`/library/${data.id}`);
 }
 
-export async function updateLibraryItem(id: string, formData: FormData) {
+// Saves everything you can edit on an item in one go: title, date, topic, description, takeaways.
+export async function saveLibraryItem(id: string, formData: FormData) {
+  const clean = sanitizeRich(String(formData.get("takeaways") ?? ""));
   const supabase = await createClient();
   const { error } = await supabase
     .from("library_items")
@@ -37,19 +39,8 @@ export async function updateLibraryItem(id: string, formData: FormData) {
       description: text(formData, "description"),
       topic: text(formData, "topic"),
       listened_on: text(formData, "listened_on") ?? todayStr(),
+      takeaways: hasContent(clean) ? clean : null,
     })
-    .eq("id", id);
-  if (error) throw new Error(error.message);
-  revalidatePath("/library");
-  revalidatePath(`/library/${id}`);
-}
-
-export async function saveTakeaways(id: string, html: string) {
-  const clean = sanitizeRich(html);
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("library_items")
-    .update({ takeaways: hasContent(clean) ? clean : null })
     .eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/library");

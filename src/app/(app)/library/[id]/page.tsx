@@ -4,9 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import LinkEmbed from "@/components/LinkEmbed";
 import KindBadge from "@/components/KindBadge";
-import DetailsCard from "@/components/DetailsCard";
-import TakeawaysEditor from "@/components/TakeawaysEditor";
-import { Panel, ghostButtonCls } from "@/components/ui";
+import ItemNotes from "@/components/ItemNotes";
+import { ghostButtonCls } from "@/components/ui";
 import { getLibraryItem, getLibraryItems, getTopicSuggestions } from "@/lib/library";
 import { normalizeUrl } from "@/lib/embeds";
 import { storedToHtml } from "@/lib/sanitize";
@@ -52,23 +51,19 @@ async function ItemContent({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
 
-        {/* Right: details summary directly above the big notes area */}
-        <div className="space-y-4">
-          <DetailsCard
-            itemId={item.id}
-            today={today}
-            suggestions={suggestions}
-            initial={{
-              title: item.title,
-              date: item.listened_on ?? today,
-              topic: item.topic ?? "",
-              description: item.description ?? "",
-            }}
-          />
-          <Panel title={<>My <em className="italic text-pistachio-ink">takeaways</em></>}>
-            <TakeawaysEditor itemId={item.id} html={storedToHtml(item.takeaways)} />
-          </Panel>
-        </div>
+        {/* Right: everything you write about it, edited together */}
+        <ItemNotes
+          itemId={item.id}
+          today={today}
+          suggestions={suggestions}
+          initial={{
+            title: item.title,
+            date: item.listened_on ?? today,
+            topic: item.topic ?? "",
+            description: item.description ?? "",
+            takeaways: storedToHtml(item.takeaways),
+          }}
+        />
       </div>
     </div>
   );

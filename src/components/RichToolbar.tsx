@@ -1,12 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import { TextStyle, Color, FontSize } from "@tiptap/extension-text-style";
-import Highlight from "@tiptap/extension-highlight";
-import { saveTakeaways } from "@/app/(app)/library/actions";
-import { buttonCls } from "@/components/ui";
+import { useEditorState, type Editor } from "@tiptap/react";
 
 const COLORS = [
   { name: "Red", value: "#d64550" },
@@ -39,7 +33,8 @@ function Btn({ onClick, active, label, children }: { onClick: () => void; active
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+// Formatting buttons above the rich text editor.
+export default function RichToolbar({ editor }: { editor: Editor }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -107,76 +102,6 @@ function Toolbar({ editor }: { editor: Editor }) {
       <Btn label="Default text color" onClick={() => editor.chain().focus().unsetColor().run()}>
         <span className="text-xs underline">Reset</span>
       </Btn>
-    </div>
-  );
-}
-
-// Shows saved notes nicely formatted. "Edit" switches to a rich text editor; "Save" switches back.
-export default function TakeawaysEditor({ itemId, html }: { itemId: string; html: string }) {
-  const [saved, setSaved] = useState(html);
-  const [editing, setEditing] = useState(!html);
-  const [pending, startTransition] = useTransition();
-
-  const editor = useEditor({
-    extensions: [StarterKit, TextStyle, Color, FontSize, Highlight.configure({ multicolor: true })],
-    content: saved,
-    immediatelyRender: false,
-    editorProps: { attributes: { class: "rich min-h-[320px] p-4 outline-none", "aria-label": "My takeaways" } },
-  });
-
-  function save() {
-    if (!editor) return;
-    const next = editor.isEmpty ? "" : editor.getHTML();
-    startTransition(async () => {
-      await saveTakeaways(itemId, next);
-      setSaved(next);
-      setEditing(false);
-    });
-  }
-
-  function cancel() {
-    editor?.commands.setContent(saved);
-    setEditing(false);
-  }
-
-  if (!editing) {
-    return (
-      <div>
-        {saved ? (
-          <div className="rich min-h-[120px]" dangerouslySetInnerHTML={{ __html: saved }} />
-        ) : (
-          <p className="text-sm text-muted">No takeaways yet.</p>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            editor?.commands.setContent(saved);
-            setEditing(true);
-          }}
-          className={`${buttonCls} mt-4`}
-        >
-          Edit
-        </button>
-      </div>
-    );
-  }
-
-  return (
-    <div>
-      <div className="overflow-hidden rounded-xl border border-line bg-bg">
-        {editor && <Toolbar editor={editor} />}
-        <EditorContent editor={editor} />
-      </div>
-      <div className="mt-3 flex items-center gap-3">
-        <button type="button" onClick={save} disabled={pending || !editor} className={buttonCls}>
-          {pending ? "Saving..." : "Save"}
-        </button>
-        {saved && (
-          <button type="button" onClick={cancel} disabled={pending} className="text-xs text-muted underline hover:text-ink">
-            Cancel
-          </button>
-        )}
-      </div>
     </div>
   );
 }
