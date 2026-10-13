@@ -5,6 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import SubmitButton from "@/components/SubmitButton";
 import { Field, Panel, inputCls, ghostButtonCls } from "@/components/ui";
 import { getCompany, getPeople, getCompanyNotes, type Person } from "@/lib/companies";
+import { connection } from "next/server";
 import { normalizeUrl } from "@/lib/embeds";
 import { formatMedium } from "@/lib/dates";
 import { sanitizeRich } from "@/lib/sanitize";
@@ -43,6 +44,7 @@ function PersonFields({ p }: { p?: Person }) {
 }
 
 async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
+  await connection(); // read per request (uses your login), never prerendered
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const company = await getCompany(id);

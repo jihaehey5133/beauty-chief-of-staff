@@ -1,8 +1,10 @@
 import { addWatch, toggleWatch, deleteWatch, promoteWatch } from "@/app/(app)/companies/watch-actions";
 import { getWatchlist } from "@/lib/watchlist";
+import { connection } from "next/server";
 
 // Small running list of brands to look into, like the to-do list but for companies.
 export default async function WatchlistPanel() {
+  await connection(); // read per request (uses your login), never prerendered
   const { items, missing } = await getWatchlist();
   const doneCount = items.filter((i) => i.done).length;
 

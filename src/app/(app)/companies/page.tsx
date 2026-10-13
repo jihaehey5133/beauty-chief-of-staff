@@ -6,6 +6,7 @@ import WatchlistPanel from "@/components/WatchlistPanel";
 import ImportStarter from "@/components/ImportStarter";
 import { Field, inputCls } from "@/components/ui";
 import { getCompanies } from "@/lib/companies";
+import { connection } from "next/server";
 import { addCompany } from "./actions";
 
 type Type = "public" | "private";
@@ -69,6 +70,7 @@ function href(type: Type | undefined, q: string | undefined) {
 }
 
 async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?: string; q?: string }> }) {
+  await connection(); // read per request (uses your login), never prerendered
   const sp = await searchParams;
   const type: Type | undefined = sp.type === "public" || sp.type === "private" ? sp.type : undefined;
   const q = (sp.q ?? "").trim();

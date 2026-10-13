@@ -4,6 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import AddLinkForm from "@/components/AddLinkForm";
 import KindBadge from "@/components/KindBadge";
 import { getLibraryItems } from "@/lib/library";
+import { connection } from "next/server";
 import { formatMedium } from "@/lib/dates";
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
@@ -20,6 +21,7 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
 }
 
 async function LibraryTable({ searchParams }: { searchParams: Promise<{ topic?: string | string[] }> }) {
+  await connection(); // read per request (uses your login), never prerendered
   const sp = await searchParams;
   const topic = Array.isArray(sp.topic) ? sp.topic[0] : sp.topic;
   const all = await getLibraryItems();

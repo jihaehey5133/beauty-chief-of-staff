@@ -1,8 +1,10 @@
 import { addTask, toggleTask, deleteTask } from "@/app/(app)/todo/actions";
 import { getTasks } from "@/lib/tasks";
+import { connection } from "next/server";
 
 // The running to-do list: every task, a progress bar, and an "add" box underneath.
 export default async function TodoPanel() {
+  await connection(); // read per request (uses your login), never prerendered
   const tasks = await getTasks();
   const doneCount = tasks.filter((t) => t.done).length;
   const pct = tasks.length ? Math.round((doneCount / tasks.length) * 100) : 0;
