@@ -83,12 +83,16 @@ export async function importStarterData(): Promise<ImportResult> {
   let people = 0;
   for (let i = 0; i < toInsert.length; i += 8) {
     const chunk = toInsert.slice(i, i + 8);
-    const rows = chunk.map((c) => ({
-      ...c,
-      people: undefined, // people go in their own table, below
-      primer_html: c.primer_html ? sanitizeRich(c.primer_html) : null,
-      financials_html: c.financials_html ? sanitizeRich(c.financials_html) : null,
-    }));
+    const rows = chunk.map((c) => {
+      // People go in their own table (below), so the key must not be sent with the company at all.
+      const row: Partial<SeedCompany> = { ...c };
+      delete row.people;
+      return {
+        ...row,
+        primer_html: c.primer_html ? sanitizeRich(c.primer_html) : null,
+        financials_html: c.financials_html ? sanitizeRich(c.financials_html) : null,
+      };
+    });
     const { data: inserted, error } = await supabase.from("companies").insert(rows).select("id, name");
     if (error) return { error: error.message };
     added += inserted.length;
