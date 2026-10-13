@@ -71,7 +71,7 @@ async function LibraryTable({ searchParams }: { searchParams: Promise<{ topic?: 
                     {i.title}
                   </Link>
                 </td>
-                <td className="px-4 py-3 align-top font-bold text-aubergine">{i.topic}</td>
+                <td className="px-4 py-3 align-top font-semibold text-pistachio-ink">{i.topic}</td>
                 <td className="whitespace-nowrap px-4 py-3 align-top text-muted">
                   {i.listened_on ? formatMedium(i.listened_on) : "—"}
                 </td>

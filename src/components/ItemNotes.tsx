@@ -68,10 +68,15 @@ export default function ItemNotes({
   if (!editing) {
     return (
       <section className="rounded-2xl border border-line bg-surface p-[18px]">
-        {saved.topic && (
-          <div className="font-serif text-[44px] font-normal leading-none text-aubergine">{saved.topic}</div>
-        )}
-        <h1 className={`text-lg font-semibold leading-snug text-ink ${saved.topic ? "mt-3" : ""}`}>{saved.title}</h1>
+        <h1 className="text-lg font-semibold leading-snug text-ink">
+          {saved.topic && (
+            <>
+              <span className="text-pistachio-ink underline underline-offset-4">{saved.topic}</span>
+              <span className="text-muted"> &nbsp;|&nbsp; </span>
+            </>
+          )}
+          {saved.title}
+        </h1>
         <p className="mt-1 text-xs italic text-muted">{formatMedium(saved.date)}</p>
         {saved.description && <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed text-ink">{saved.description}</p>}
 
