@@ -29,9 +29,9 @@ export function greeting(): string {
   return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 }
 
-// "Oct 5, 2026" for a YYYY-MM-DD string.
+// "10/05/2026" for a YYYY-MM-DD string.
 export function formatMedium(date: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(
+  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "2-digit", day: "2-digit", year: "numeric" }).format(
     new Date(`${date}T12:00:00Z`),
   );
 }

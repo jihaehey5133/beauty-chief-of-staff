@@ -8,14 +8,9 @@ import Highlight from "@tiptap/extension-highlight";
 import { saveLibraryItem } from "@/app/(app)/library/actions";
 import RichToolbar from "@/components/RichToolbar";
 import { Field, buttonCls, inputCls } from "@/components/ui";
+import { formatMedium } from "@/lib/dates";
 
 type Saved = { title: string; date: string; topic: string; description: string; takeaways: string };
-
-function formatDate(date: string): string {
-  return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
-}
 
 // One section for everything you write about a library item: title, date, topic,
 // description and takeaways. A single Edit button opens all of it; a single Save closes it.
@@ -73,10 +68,12 @@ export default function ItemNotes({
   if (!editing) {
     return (
       <section className="rounded-2xl border border-line bg-surface p-[18px]">
-        {saved.topic && <div className="text-xl font-bold leading-snug text-aubergine">{saved.topic}</div>}
-        <h1 className="text-lg font-bold leading-snug text-ink">{saved.title}</h1>
-        <p className="mt-0.5 text-xs italic text-muted">{formatDate(saved.date)}</p>
-        {saved.description && <p className="mt-3 whitespace-pre-wrap text-sm">{saved.description}</p>}
+        {saved.topic && (
+          <div className="font-serif text-[44px] font-normal leading-none text-aubergine">{saved.topic}</div>
+        )}
+        <h1 className={`text-lg font-semibold leading-snug text-ink ${saved.topic ? "mt-3" : ""}`}>{saved.title}</h1>
+        <p className="mt-1 text-xs italic text-muted">{formatMedium(saved.date)}</p>
+        {saved.description && <p className="mt-4 whitespace-pre-wrap text-base leading-relaxed text-ink">{saved.description}</p>}
 
         <h2 className="mb-2 mt-6 border-t border-line pt-4 font-serif text-[28px] font-normal leading-tight text-aubergine">
           My <em className="italic text-pistachio-ink">takeaways</em>
