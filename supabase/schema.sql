@@ -109,3 +109,10 @@ create policy "owner only" on public.notes
   for all to authenticated
   using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
   with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+-- ---------- Permissions ----------
+-- Logged-in users may use the tables (RLS above still limits this to the owner).
+-- Anonymous visitors get no access at all.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on all tables in schema public from anon;

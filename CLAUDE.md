@@ -1,0 +1,51 @@
+# Chief of Staff: private beauty industry dashboard
+
+## Owner and goals
+Jihae Choi (jchoi@mba2028.hbs.edu), an HBS student, is a **beginner** developer. Explain things in plain language and say clearly when she needs to do something herself (logging in, copying keys).
+
+This is a **private, single-user** site that works as her "chief of staff" for learning the beauty industry. She is exploring a career in beauty or starting her own **sunscreen brand**. Planned features (not built yet unless noted):
+1. **To-Do list**: running tasks, optional due dates, optionally linked to a company.
+2. **News feed**: daily beauty industry news (articles, M&A, public company news: Estee Lauder, L'Oreal, e.l.f., Shiseido, etc.).
+3. **Companies CRM**: beauty companies (especially indie brands) and key people (founders, CEOs), with notes, linked articles and a **flashcard mode** to memorize who leads which brand.
+
+Status: foundation only (auth, schema, layout with placeholder pages). Features come next.
+
+## Stack
+- Next.js 16 (App Router, TypeScript, `src/` dir), Tailwind CSS v4
+- Supabase (Postgres + Auth) via `@supabase/ssr` and `@supabase/supabase-js`
+- GitHub (private repo `jihaehey5133/beauty-chief-of-staff`), hosted on Vercel
+- **Next.js 16 note:** `middleware` was renamed to **`proxy`** (`src/proxy.ts`). Read `node_modules/next/dist/docs/` before using Next APIs; they may differ from older docs.
+
+## Auth model (single user)
+- Email + password via Supabase Auth. Public signups are **disabled** in the Supabase dashboard; the one user was created manually.
+- Three layers keep everyone else out: (1) `src/proxy.ts` redirects anyone not logged in as the owner to `/login`; (2) `signIn` in `src/app/login/actions.ts` rejects other emails; (3) Row Level Security policies allow only the owner's email (`auth.jwt() ->> 'email'`).
+- Owner email lives in `src/lib/owner.ts` (env `OWNER_EMAIL`) and is hardcoded in `supabase/schema.sql` policies.
+
+## Environment variables (`.env.local`, never commit; also set in Vercel)
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `OWNER_EMAIL`
+Never use or expose the Supabase secret / service_role key in client code.
+
+## Code layout
+- `src/proxy.ts`: session refresh and login gate
+- `src/lib/supabase/client.ts` (browser) and `server.ts` (server components/actions)
+- `src/app/login/`: login page and server actions (`signIn`, `signOut`)
+- `src/app/(app)/`: logged-in area (layout with sidebar; `/`, `/todo`, `/news`, `/companies` placeholders)
+- `src/components/Sidebar.tsx`
+- `supabase/schema.sql`: full schema and RLS; run in the Supabase SQL Editor
+
+## Database schema (all tables have RLS: owner email only)
+- `companies`: id, name, category, is_public, ticker, products, founded_year, hq, funding_stage, status, notes, website, created_at
+- `people`: id, name, role, company_id -> companies (set null on delete), background, why_they_matter, created_at
+- `articles`: id, title, url (unique), source, published_at, summary, created_at
+- `article_companies`: (article_id, company_id) join table linking articles to companies
+- `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at
+- `notes`: id, body, company_id -> companies, person_id -> people (at least one required), created_at
+
+## Local development
+- `npm run dev` (uses port 3001 if 3000 is busy), `npm run build`
+- Project lives at `C:\Users\jihae\code\beauty-chief-of-staff` (deliberately outside OneDrive)
+
+## Suggested next steps
+1. To-Do page (CRUD on `tasks`), 2. Companies CRM and people, 3. News feed ingestion (RSS/news API, link to companies), 4. Notes, 5. Flashcard mode.
