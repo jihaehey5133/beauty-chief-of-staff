@@ -64,6 +64,9 @@ A sortable, filterable table (`DealsTable`, `DealEditor` pop-up form, state in U
 "Spotted in the news" rows are NOT stored: `getDealHeadlines()` (cached 1 hour, tag `news`) + `parseDealHeadline()` in `src/lib/deal-news.ts` read headlines like "X to acquire Y for $1.5 billion" into buyer / target / price, skip ones already in the table, and show them as "New · unconfirmed" with an "Add to table" button (`addDealFromNews`). They are guesses from headlines; she confirms by adding. This is the "refresh every day" mechanism: no cron job or service key is needed.
 Her original long-form write-up stays at `/news?view=playbook` (read-only).
 
+## Flashcards (/flashcards)
+Memorise who leads which brand. No new tables: cards are built in the browser from `people` joined to `companies` (`getLeaderPeople` on the server; pure logic in `src/lib/flashcards-core.ts` so the client component never imports server code). One card per CEO/founder (role matches founder / co-founder / CEO / chief executive; chairs, presidents and managing directors are excluded unless "Everyone on file" is chosen), so a brand with a founder and a different CEO is quizzed on both. Modes: Name to Brand, Brand to Names (lists everyone who leads the brand), Mixed. Session: shuffle, flip (Space), Left = missed, Right = got it; missed cards return after ~3 cards; end screen lists the misses with "Practice the ones I missed". Progress is per session only (not saved). Brands with no named CEO/founder have no card: add people on the company page.
+
 ## Starter data
 `src/data/seed-companies.json` (generated from Jihae's Word docs in OneDrive "Jihae Learning Corner"): 5 public companies (L'Oréal, Estée Lauder, Shiseido, Kenvue, Amorepacific) and 30 indie/prestige skincare brands with key people and primers. The "Import starter data" button on /companies loads it (idempotent, skips existing). Source docs were compiled 18 Sept 2026; not re-imported automatically. An unused "M&A Overview.docx" exists for a future News/M&A feature.
 
@@ -72,7 +75,7 @@ Her original long-form write-up stays at `/news?view=playbook` (read-only).
 - Project lives at `C:\Users\jihae\code\beauty-chief-of-staff` (deliberately outside OneDrive)
 
 ## Suggested next steps
-1. Flashcard mode for people/companies, 2. Link library items to companies, 3. Keep-alive ping so the free Supabase project never pauses (it pauses after ~7 days of no use).
+1. Optional flashcard upgrades (save progress across sessions, show the person's photo), 2. Link library items to companies, 3. Keep-alive ping so the free Supabase project never pauses (it pauses after ~7 days of no use).
 
 ## Design system
 Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavender, serif headings). Tokens live in `src/app/globals.css` (light + dark) and are exposed as Tailwind colors: `bg`, `surface`, `ink`, `muted`, `line`, `aubergine`, `pistachio(-ink)`, `lavender`, `drop`, `urgent`, `important`, `todo` (+ `-bg` variants). Fonts: Instrument Serif (`font-serif`, headings and big numbers) and Inter (body). Patterns: small uppercase "eyebrow" labels, big serif counters (`Stats`), rounded panels with serif titles (italic green accent word, e.g. "To-dos"). Reuse `PageHeader`, `Stats` and the panel style for new pages.
@@ -87,7 +90,7 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 
 ## Status
 Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways). Companies page also has filters (public/private + search), the watchlist panel, a starter-data import, and Primer/Financials tabs on company pages.
-Also built: News (Latest / Saved / M&A deals table, see above). Not built yet: flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
+Also built: News (Latest / Saved / M&A deals table, see above). Also built: Flashcards. Not built yet: linking library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).
 - Dates default to today (America/New_York): new library items get `listened_on = today`, and the date input falls back to today. Keep that convention for any new date field.
 - Rich text: `src/components/ItemNotes.tsx` + `RichToolbar.tsx` (Tiptap: bold/italic/underline/highlight, bullets/numbers, color, size). One section holds title, date, topic, description and takeaways: one Edit button opens all of it, one Save (`saveLibraryItem`) closes it. Always run HTML through `sanitizeRich` before saving and before rendering.

@@ -8,6 +8,7 @@ const mobileLinks = [
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
   { href: "/library", label: "Library" },
+  { href: "/flashcards", label: "Flashcards" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
