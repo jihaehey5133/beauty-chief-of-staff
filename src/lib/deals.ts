@@ -50,7 +50,7 @@ export async function getDeals(): Promise<{ deals: Deal[]; missing: boolean }> {
 
 // $1,450M -> "$1.45B"; $350M -> "$350M"
 export function fmtMoney(m: number | null): string {
-  if (m === null) return "â€”";
+  if (m === null) return "—";
   if (m >= 1000) return `$${(m / 1000).toFixed(m >= 10000 ? 1 : 2).replace(/\.?0+$/, "")}B`;
   return `$${Math.round(m).toLocaleString("en-US")}M`;
 }
