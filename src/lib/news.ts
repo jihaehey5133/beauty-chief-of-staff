@@ -1,6 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { XMLParser } from "fast-xml-parser";
-import { FEEDS, SEARCHES, BLOCKED_SOURCES, JUNK_TITLES, type FeedSource } from "@/lib/news-sources";
+import { FEEDS, SEARCHES, DEAL_SEARCHES, BLOCKED_SOURCES, JUNK_TITLES, type FeedSource } from "@/lib/news-sources";
 
 export type NewsItem = {
   title: string;
@@ -148,4 +148,17 @@ export async function searchNews(query: string): Promise<NewsResult> {
 
   const q = query.slice(0, 120);
   return collect([{ name: q, load: async () => parseFeed(await fetchXml(googleUrl(q, 30)), "Google News", []) }], 30);
+}
+
+// Headlines that might announce a deal: wider searches plus the trade-press feeds. Cached for an hour.
+export async function getDealHeadlines(): Promise<NewsResult> {
+  "use cache";
+  cacheLife({ stale: 600, revalidate: 3600, expire: 14400 });
+  cacheTag("news");
+
+  const jobs = [
+    ...FEEDS.map((f: FeedSource) => ({ name: f.name, load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []) })),
+    ...DEAL_SEARCHES.map((s) => ({ name: s.label, load: async () => parseFeed(await fetchXml(googleUrl(s.query, s.days)), "Google News", []).slice(0, s.cap ?? 20) })),
+  ];
+  return collect(jobs, 60);
 }

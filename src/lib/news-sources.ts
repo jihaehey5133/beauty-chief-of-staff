@@ -26,6 +26,15 @@ export const SEARCHES: SearchSource[] = [
   { label: "Sunscreen", query: 'intitle:sunscreen OR intitle:"sun care" OR intitle:"SPF" brand', days: 30, cap: 15 },
 ];
 
+// Searches used by the M&A tab to spot new deal announcements (wider than the News page: last 45-60 days).
+export const DEAL_SEARCHES: SearchSource[] = [
+  { label: "Beauty deals", query: 'beauty (acquires OR acquisition OR "to acquire" OR "to buy" OR "agrees to buy" OR "snaps up")', days: 45, cap: 30 },
+  { label: "Skincare deals", query: 'skincare brand (acquired OR acquires OR "to acquire" OR "acquisition of")', days: 45, cap: 25 },
+  { label: "Fragrance deals", query: "fragrance OR perfume (acquires OR acquisition OR \"to acquire\")", days: 45, cap: 20 },
+  { label: "Makeup and hair deals", query: 'makeup OR haircare OR cosmetics brand (acquires OR "to acquire" OR acquired OR "acquisition of")', days: 45, cap: 25 },
+  { label: "Sunscreen deals", query: 'sunscreen OR "sun care" (acquires OR acquired OR acquisition)', days: 60, cap: 15 },
+];
+
 // Junk to leave out: spammy shopping / market-research sites, and stock-ticker filler.
 export const BLOCKED_SOURCES = ["khorasantimes", "market.us", "financialcontent", "marketresearch", "openpr", "prnewswire.co.in"];
 export const JUNK_TITLES: RegExp[] = [

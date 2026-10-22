@@ -221,3 +221,46 @@ create policy "owner only" on public.images
 
 grant select, insert, update, delete on public.images to authenticated;
 revoke all on public.images from anon;
+
+-- ---------- M&A deals (News > M&A tab) ----------
+-- One row per deal. Research rows are loaded with the "Import research" button; you can edit any row,
+-- add your own, and promote deals the app detects in the daily news.
+create table if not exists public.deals (
+  id                 uuid primary key default gen_random_uuid(),
+  announced_on       date not null,
+  date_precision     text not null default 'day' check (date_precision in ('day', 'month', 'year')),
+  closed_on          date,
+  target             text not null,
+  acquiror           text not null,
+  stake              text,                  -- "100%", "Majority", "Minority (10%)"
+  target_description text,
+  rationale          text,
+  outcome            text,                  -- how the deal has gone since
+  price_usd_m        numeric,               -- deal / enterprise value in US$ millions (null = undisclosed)
+  price_note         text,                  -- source and basis of the price
+  metric_type        text check (metric_type in ('EBITDA', 'Revenue')),
+  metric_usd_m       numeric,               -- target's revenue or EBITDA in US$ millions
+  multiple_x         numeric,               -- price / metric (blank = computed when both are known)
+  metric_note        text,
+  status             text,                  -- Closed / Announced / Pending / Terminated
+  source_url         text,                  -- article or press release announcing the deal
+  source_name        text,
+  confidence         text,                  -- High / Medium / Low
+  notes              text,
+  origin             text not null default 'manual' check (origin in ('research', 'news', 'manual')),
+  created_at         timestamptz not null default now(),
+  unique (acquiror, target, announced_on)
+);
+
+create index if not exists deals_announced_idx on public.deals (announced_on desc);
+
+alter table public.deals enable row level security;
+
+drop policy if exists "owner only" on public.deals;
+create policy "owner only" on public.deals
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+grant select, insert, update, delete on public.deals to authenticated;
+revoke all on public.deals from anon;

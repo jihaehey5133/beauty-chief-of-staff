@@ -4,18 +4,34 @@ import { connection } from "next/server";
 import PageHeader from "@/components/PageHeader";
 import PanelSkeleton from "@/components/PanelSkeleton";
 import NewsCard from "@/components/NewsCard";
-import { getNews, searchNews } from "@/lib/news";
+import DealsTable from "@/components/DealsTable";
+import DealEditor from "@/components/DealEditor";
+import ImportDeals from "@/components/ImportDeals";
+import { getNews, searchNews, getDealHeadlines } from "@/lib/news";
 import { tagItems } from "@/lib/news-match";
 import { TOPICS, type Topic } from "@/lib/news-sources";
 import { getCompanyRefs, getSavedArticles } from "@/lib/articles";
+import { getDeals, sortDeals, fmtMoney, type SortKey } from "@/lib/deals";
+import { findDealCandidates } from "@/lib/deal-news";
 import { sanitizeRich } from "@/lib/sanitize";
 import { timeAgo, formatMedium, nowMs } from "@/lib/dates";
 import { unsaveArticle, refreshNews } from "./actions";
 import maOverview from "@/data/ma-overview.json";
 
 const MAX_SHOWN = 80;
+const SORT_KEYS: SortKey[] = ["date", "target", "acquiror", "price", "multiple"];
 
-type Params = { view?: string; topic?: string; q?: string };
+type Params = {
+  view?: string;
+  topic?: string;
+  q?: string;
+  acq?: string | string[];
+  year?: string;
+  sort?: string;
+  dir?: string;
+  news?: string;
+  import?: string;
+};
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
   return (
@@ -39,6 +55,22 @@ function link(p: { view?: string; topic?: string; q?: string }) {
   return s ? `/news?${s}` : "/news";
 }
 
+type DealState = { acq: string[]; year?: string; q: string; sort: SortKey; dir: "asc" | "desc"; news: boolean };
+
+function dealLink(s: DealState, change: Partial<DealState>): string {
+  const n = { ...s, ...change };
+  const sp = new URLSearchParams({ view: "deals" });
+  n.acq.forEach((a) => sp.append("acq", a));
+  if (n.year) sp.set("year", n.year);
+  if (n.q) sp.set("q", n.q);
+  if (n.sort !== "date" || n.dir !== "desc") {
+    sp.set("sort", n.sort);
+    sp.set("dir", n.dir);
+  }
+  if (!n.news) sp.set("news", "0");
+  return `/news?${sp.toString()}`;
+}
+
 function updatedAt(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
@@ -46,7 +78,7 @@ function updatedAt(iso: string): string {
 async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) {
   await connection(); // headlines are time-sensitive and use your login, so never prerender
   const sp = await searchParams;
-  const view = sp.view === "saved" || sp.view === "ma" ? sp.view : "latest";
+  const view = sp.view === "saved" || sp.view === "deals" || sp.view === "playbook" ? sp.view : "latest";
   const topic = (TOPICS as readonly string[]).includes(sp.topic ?? "") ? (sp.topic as Topic) : undefined;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const now = nowMs();
@@ -61,18 +93,165 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
       <Chip href="/news?view=saved" active={view === "saved"}>
         Saved ({saved.length})
       </Chip>
-      <Chip href="/news?view=ma" active={view === "ma"}>
-        M&amp;A overview
+      <Chip href="/news?view=deals" active={view === "deals" || view === "playbook"}>
+        M&amp;A deals
       </Chip>
     </div>
   );
 
-  // ---- M&A overview: your reference document ----
-  if (view === "ma") {
+  // ---- M&A playbook: your original write-up (read-only) ----
+  if (view === "playbook") {
+    return (
+      <div className="max-w-[900px]">
+        {nav}
+        <Link href="/news?view=deals" className="mb-4 inline-block text-xs text-muted underline">
+          ← Back to the deals table
+        </Link>
+        <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(maOverview.html) }} />
+      </div>
+    );
+  }
+
+  // ---- M&A deals table ----
+  if (view === "deals") {
+    const [{ deals, missing }, headlines] = await Promise.all([getDeals(), getDealHeadlines()]);
+
+    if (missing) {
+      return (
+        <>
+          {nav}
+          <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">
+            The deals table isn&apos;t in your database yet. In Supabase, open the SQL Editor and run the &quot;M&amp;A deals&quot; SQL from <code>supabase/schema.sql</code>, then refresh this page.
+          </p>
+        </>
+      );
+    }
+
+    const acqList = Array.isArray(sp.acq) ? sp.acq : sp.acq ? [sp.acq] : [];
+    const state: DealState = {
+      acq: acqList.filter((a) => deals.some((d) => d.acquiror === a)),
+      year: /^\d{4}$/.test(sp.year ?? "") ? sp.year : undefined,
+      q,
+      sort: SORT_KEYS.includes(sp.sort as SortKey) ? (sp.sort as SortKey) : "date",
+      dir: sp.dir === "asc" ? "asc" : "desc",
+      news: sp.news !== "0",
+    };
+
+    const counts = new Map<string, number>();
+    deals.forEach((d) => counts.set(d.acquiror, (counts.get(d.acquiror) ?? 0) + 1));
+    const acquirors = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+    const chipAcquirors = [...new Set([...state.acq, ...acquirors.slice(0, 14)])];
+    const years = [...new Set(deals.map((d) => d.announced_on.slice(0, 4)))].sort().reverse();
+
+    const needle = q.toLowerCase();
+    const rows = sortDeals(
+      deals.filter(
+        (d) =>
+          (state.acq.length === 0 || state.acq.includes(d.acquiror)) &&
+          (!state.year || d.announced_on.startsWith(state.year)) &&
+          (!needle || [d.target, d.acquiror, d.target_description, d.rationale, d.outcome].some((f) => f?.toLowerCase().includes(needle))),
+      ),
+      state.sort,
+      state.dir,
+    );
+
+    const firstWords = state.acq.map((a) => a.toLowerCase().split(/[\s&]+/)[0]);
+    const candidates = state.news
+      ? findDealCandidates(headlines.items, deals)
+          .filter(
+            (c) =>
+              (!state.year || c.announcedOn.startsWith(state.year)) &&
+              (!needle || `${c.acquiror} ${c.target} ${c.headline}`.toLowerCase().includes(needle)) &&
+              (firstWords.length === 0 || firstWords.some((w) => c.acquiror.toLowerCase().includes(w))),
+          )
+          .slice(0, 12)
+      : [];
+
+    const disclosed = rows.reduce((sum, d) => sum + (d.price_usd_m ?? 0), 0);
+    const anyFilter = state.acq.length > 0 || state.year || q;
+
     return (
       <>
         {nav}
-        <div className="rich rounded-2xl border border-line bg-surface p-6" dangerouslySetInnerHTML={{ __html: sanitizeRich(maOverview.html) }} />
+        {deals.length === 0 && <ImportDeals />}
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Acquiror</span>
+          {chipAcquirors.map((a) => (
+            <Chip
+              key={a}
+              href={dealLink(state, { acq: state.acq.includes(a) ? state.acq.filter((x) => x !== a) : [...state.acq, a] })}
+              active={state.acq.includes(a)}
+            >
+              {a} ({counts.get(a) ?? 0})
+            </Chip>
+          ))}
+          {state.acq.length > 0 && (
+            <Link href={dealLink(state, { acq: [] })} className="text-xs text-muted underline">
+              Show all
+            </Link>
+          )}
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-muted">Year</span>
+          <Chip href={dealLink(state, { year: undefined })} active={!state.year}>
+            All
+          </Chip>
+          {years.map((y) => (
+            <Chip key={y} href={dealLink(state, { year: y })} active={state.year === y}>
+              {y}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Chip href={dealLink(state, { news: !state.news })} active={state.news}>
+            Spotted in the news ({state.news ? candidates.length : "off"})
+          </Chip>
+          <form action="/news" className="ml-auto flex gap-2">
+            <input type="hidden" name="view" value="deals" />
+            {state.acq.map((a) => (
+              <input key={a} type="hidden" name="acq" value={a} />
+            ))}
+            {state.year && <input type="hidden" name="year" value={state.year} />}
+            {!state.news && <input type="hidden" name="news" value="0" />}
+            <input name="q" defaultValue={q} placeholder="Search target, buyer or rationale..." className="w-64 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-muted" />
+          </form>
+          <DealEditor deal={null} acquirors={acquirors} />
+        </div>
+
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <span>
+            {rows.length} deal{rows.length === 1 ? "" : "s"}
+            {anyFilter ? ` (of ${deals.length})` : ""} · disclosed value {fmtMoney(disclosed || null)}. Hover a price to see where it comes from. Blank = not disclosed.
+            {headlines.failed.length > 0 && <> Couldn&apos;t reach: {headlines.failed.join(", ")}.</>}
+          </span>
+          <form action={refreshNews}>
+            <button className="underline hover:text-ink">Refresh news</button>
+          </form>
+        </div>
+
+        {rows.length === 0 && candidates.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">No deals match those filters.</p>
+        ) : (
+          <DealsTable
+            deals={rows}
+            candidates={candidates}
+            acquirors={acquirors}
+            sort={state.sort}
+            dir={state.dir}
+            hrefFor={(c) => dealLink(state, { sort: c.sort, dir: c.dir })}
+          />
+        )}
+
+        <p className="mt-4 max-w-[900px] text-xs text-muted">
+          Prices are in US$ at announcement. Target EBITDA / revenue is its most recent figure at announcement; the multiple is price ÷ that figure. Rows marked &quot;New · unconfirmed&quot; are guesses read from news headlines: click Add to table to keep one, then edit it. New headlines are checked every hour.{" "}
+          <Link href="/news?view=playbook" className="underline">
+            Read the Estée Lauder &amp; L&apos;Oréal M&amp;A playbook
+          </Link>
+          .
+        </p>
       </>
     );
   }
@@ -80,7 +259,7 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
   // ---- Saved articles ----
   if (view === "saved") {
     return (
-      <>
+      <div className="max-w-[900px]">
         {nav}
         {saved.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">
@@ -118,7 +297,7 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
             ))}
           </div>
         )}
-      </>
+      </div>
     );
   }
 
@@ -131,7 +310,7 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
   const shown = filtered.slice(0, MAX_SHOWN);
 
   return (
-    <>
+    <div className="max-w-[900px]">
       {nav}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Chip href={link({ q })} active={!topic}>
@@ -182,13 +361,13 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
         </div>
       )}
       {filtered.length > MAX_SHOWN && <p className="mt-4 text-xs text-muted">Showing the newest {MAX_SHOWN} of {filtered.length}. Use a filter or search to narrow it down.</p>}
-    </>
+    </div>
   );
 }
 
 export default function NewsPage(props: PageProps<"/news">) {
   return (
-    <div className="mx-auto max-w-[900px]">
+    <div className="mx-auto max-w-[1400px]">
       <PageHeader eyebrow="Industry" title="News" />
       <Suspense fallback={<PanelSkeleton rows={8} />}>
         <NewsContent searchParams={props.searchParams} />
