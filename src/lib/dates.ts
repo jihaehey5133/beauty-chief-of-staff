@@ -35,3 +35,18 @@ export function formatMedium(date: string): string {
     new Date(`${date}T12:00:00Z`),
   );
 }
+
+// "5m ago", "3h ago", "2d ago", or the date for anything older than a week.
+export function timeAgo(iso: string | null, now = Date.now()): string {
+  if (!iso) return "";
+  const mins = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (mins < 60) return `${Math.max(1, mins)}m ago`;
+  if (mins < 60 * 24) return `${Math.round(mins / 60)}h ago`;
+  if (mins < 60 * 24 * 7) return `${Math.round(mins / (60 * 24))}d ago`;
+  return formatMedium(iso.slice(0, 10));
+}
+
+// Current time in milliseconds (a helper so page components don't call Date.now() directly).
+export function nowMs(): number {
+  return Date.now();
+}

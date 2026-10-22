@@ -16,6 +16,7 @@ import Tabs from "@/components/Tabs";
 import DocPanel from "@/components/DocPanel";
 import ImageGallery from "@/components/ImageGallery";
 import { getImages } from "@/lib/images";
+import { getArticlesForCompany } from "@/lib/articles";
 import { addPerson, updatePerson, deletePerson } from "../actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -48,7 +49,7 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
   const company = await getCompany(id);
   if (!company) notFound();
   const people = await getPeople(id);
-  const [notes, pictures] = await Promise.all([getCompanyNotes(id), getImages(id, people.map((p) => p.id))]);
+  const [notes, pictures, articles] = await Promise.all([getCompanyNotes(id), getImages(id, people.map((p) => p.id)), getArticlesForCompany(id)]);
   const site = company.website ? normalizeUrl(company.website) : null;
 
   const overviewBlock = (
@@ -112,6 +113,28 @@ async function CompanyContent({ params }: { params: Promise<{ id: string }> }) {
           target={{ kind: "company", targetId: id, companyId: id }}
           missing={pictures.missing}
         />
+      </Panel>
+
+      <Panel title="In the news">
+        {articles.length === 0 ? (
+          <p className="text-sm text-muted">
+            No saved articles yet. Save a headline on the <Link href="/news" className="underline">News</Link> page and it shows up here when it mentions this company.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {articles.map((a) => (
+              <li key={a.id}>
+                <a href={a.url} target="_blank" rel="noopener noreferrer" className="font-medium text-ink hover:text-aubergine hover:underline">
+                  {a.title}
+                </a>
+                <div className="text-xs text-muted">
+                  {a.source}
+                  {a.published_at && ` · ${formatMedium(a.published_at.slice(0, 10))}`}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
 
       <Panel title="Notes">

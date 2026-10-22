@@ -52,6 +52,12 @@ The database is NOT changed by pushing code. Whenever a feature needs a new tabl
 ## Pictures and editable documents
 People get exactly ONE photo (Replace / Remove, no extra "+" once one exists; `ImageGallery variant="strip"`), companies a multi-photo "Pictures" gallery (drag/drop, click-to-choose, click then Ctrl+V paste, or paste a link). The Primer (and Financials) tab has an Edit button: `DocPanel` + `RichEditor` with tables enabled (round-trip tested on the real primers: tables, links, headings survive). Tiptap's table extension crashes when evaluated on the server, so `RichEditor` must be loaded with `next/dynamic` and `ssr: false` (see `DocPanel`, `CompanyNotes`).
 
+## News
+`/news` has three views: Latest (headlines), Saved, and "M&A overview" (a read-only reference doc from Jihae's Word file, `src/data/ma-overview.json`). No new tables: saving an article writes to the existing `articles` table and links it to every CRM company named in it (`article_companies`); company pages show these under "In the news".
+- Sources live in `src/lib/news-sources.ts` (trade-press RSS feeds + Google News searches using `intitle:` so the company must be in the headline; junk/spam filters; chip topics). Parsing and caching in `src/lib/news.ts` (`'use cache'`, 30 min, tag `news`; the Refresh button calls `updateTag`). Tagging and company matching in `src/lib/news-match.ts` (accent/punctuation-insensitive; ambiguous brand names like Fresh / rhode / The Ordinary need exact capitalisation plus beauty context).
+- Any free-text search on the page queries Google News. English headlines only.
+- Home page shows the top 4 headlines in its own Suspense so slow feeds never block the page.
+
 ## Starter data
 `src/data/seed-companies.json` (generated from Jihae's Word docs in OneDrive "Jihae Learning Corner"): 5 public companies (L'Oréal, Estée Lauder, Shiseido, Kenvue, Amorepacific) and 30 indie/prestige skincare brands with key people and primers. The "Import starter data" button on /companies loads it (idempotent, skips existing). Source docs were compiled 18 Sept 2026; not re-imported automatically. An unused "M&A Overview.docx" exists for a future News/M&A feature.
 
@@ -60,7 +66,7 @@ People get exactly ONE photo (Replace / Remove, no extra "+" once one exists; `I
 - Project lives at `C:\Users\jihae\code\beauty-chief-of-staff` (deliberately outside OneDrive)
 
 ## Suggested next steps
-1. News feed ingestion (RSS/news API, link to companies), 2. Flashcard mode for people/companies, 3. Link library items and articles to companies.
+1. Flashcard mode for people/companies, 2. Link library items to companies, 3. Keep-alive ping so the free Supabase project never pauses (it pauses after ~7 days of no use).
 
 ## Design system
 Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavender, serif headings). Tokens live in `src/app/globals.css` (light + dark) and are exposed as Tailwind colors: `bg`, `surface`, `ink`, `muted`, `line`, `aubergine`, `pistachio(-ink)`, `lavender`, `drop`, `urgent`, `important`, `todo` (+ `-bg` variants). Fonts: Instrument Serif (`font-serif`, headings and big numbers) and Inter (body). Patterns: small uppercase "eyebrow" labels, big serif counters (`Stats`), rounded panels with serif titles (italic green accent word, e.g. "To-dos"). Reuse `PageHeader`, `Stats` and the panel style for new pages.
@@ -69,12 +75,13 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 - `cacheComponents: true` is on in `next.config.ts`: do NOT use `export const dynamic`; any page reading cookies/Supabase data must render its data-driven part inside `<Suspense>` (see `src/app/(app)/todo/page.tsx`); code that reads the current time needs `await connection()` first (see the home page).
 - Do NOT run `npm run build` while `npm run dev` is running: it scrambles the dev cache ("Failed to find Server Action", stale styles). Stop dev, clear `.next`, build, restart dev. Every server component that reads Supabase starts with `await connection()`.
 - Suspense fallbacks use `PanelSkeleton` (grey placeholder), never bare static UI that data later replaces, to avoid flashes and layout jumps.
+- ESLint's react-hooks/purity rule forbids calling `Date.now()` inside page components: use `nowMs()` from `src/lib/dates.ts`.
 - Dates are `YYYY-MM-DD` strings in America/New_York (`src/lib/dates.ts`); the server runs in UTC.
 - Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
 
 ## Status
 Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways). Companies page also has filters (public/private + search), the watchlist panel, a starter-data import, and Primer/Financials tabs on company pages.
-Not built yet: News feed (placeholder page), flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
+Also built: News (Latest / Saved / M&A overview, see above). Not built yet: flashcard mode, linking articles/library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).
 - Dates default to today (America/New_York): new library items get `listened_on = today`, and the date input falls back to today. Keep that convention for any new date field.
 - Rich text: `src/components/ItemNotes.tsx` + `RichToolbar.tsx` (Tiptap: bold/italic/underline/highlight, bullets/numbers, color, size). One section holds title, date, topic, description and takeaways: one Edit button opens all of it, one Save (`saveLibraryItem`) closes it. Always run HTML through `sanitizeRich` before saving and before rendering.

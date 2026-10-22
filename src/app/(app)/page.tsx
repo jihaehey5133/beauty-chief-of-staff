@@ -5,13 +5,37 @@ import PageHeader from "@/components/PageHeader";
 import PanelSkeleton from "@/components/PanelSkeleton";
 import TodoPanel from "@/components/TodoPanel";
 import { Panel } from "@/components/ui";
-import { formatLong, greeting } from "@/lib/dates";
+import { formatLong, greeting, nowMs, timeAgo } from "@/lib/dates";
+import { getNews } from "@/lib/news";
 
 function OpenLink({ href }: { href: string }) {
   return (
     <Link href={href} className="text-xs text-muted underline">
       Open
     </Link>
+  );
+}
+
+// Top few headlines. Loads on its own so a slow news site never holds up the rest of the page.
+async function LatestNews() {
+  await connection();
+  const { items } = await getNews();
+  const now = nowMs();
+  if (items.length === 0) return <p className="text-sm text-muted">No headlines right now.</p>;
+  return (
+    <ul className="space-y-3">
+      {items.slice(0, 4).map((i) => (
+        <li key={i.url}>
+          <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium leading-snug text-ink hover:text-aubergine hover:underline">
+            {i.title}
+          </a>
+          <div className="text-xs text-muted">
+            {i.source}
+            {i.publishedAt && ` · ${timeAgo(i.publishedAt, now)}`}
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -32,7 +56,9 @@ async function HomeContent() {
       <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <Panel title="News" action={<OpenLink href="/news" />}>
-            <p className="text-sm text-muted">Daily beauty industry news, M&amp;A and public company updates will show up here.</p>
+            <Suspense fallback={<p className="text-sm text-muted">Loading headlines...</p>}>
+              <LatestNews />
+            </Suspense>
           </Panel>
           <Panel title="Companies" action={<OpenLink href="/companies" />}>
             <p className="text-sm text-muted">Your beauty brands and the people who lead them.</p>
