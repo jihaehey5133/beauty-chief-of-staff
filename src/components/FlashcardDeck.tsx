@@ -133,7 +133,7 @@ export default function FlashcardDeck({ people }: { people: LeaderPerson[] }) {
 
   const got = useCallback(() => {
     setSession((s) => {
-      if (!s || s.done || !s.flipped) return s;
+      if (!s || s.done) return s;
       const queue = s.queue.slice(1);
       return { ...s, queue, known: s.known + 1, flipped: false, done: queue.length === 0 };
     });
@@ -141,7 +141,7 @@ export default function FlashcardDeck({ people }: { people: LeaderPerson[] }) {
 
   const missed = useCallback(() => {
     setSession((s) => {
-      if (!s || s.done || !s.flipped) return s;
+      if (!s || s.done) return s;
       const [head, ...rest] = s.queue;
       const pos = Math.min(3, rest.length); // come back after a few other cards
       const queue = [...rest.slice(0, pos), head, ...rest.slice(pos)];
@@ -219,7 +219,7 @@ export default function FlashcardDeck({ people }: { people: LeaderPerson[] }) {
               {cards.length === 0 ? "No cards for this choice" : `Start (${cards.length} cards)`}
             </button>
             <p className="mt-3 text-xs text-muted">
-              Each person is their own card, so a brand with a founder and a different CEO shows up for both. {photoCount} {photoCount === 1 ? "person has" : "people have"} a headshot, which shows with their name. &quot;Brand → Names&quot; shows the brand and asks for everyone who leads it. Space flips a card, ← means missed, → means got it.
+              Each person is their own card, so a brand with a founder and a different CEO shows up for both. {photoCount} {photoCount === 1 ? "person has" : "people have"} a headshot, which shows with their name. &quot;Brand → Names&quot; shows the brand and asks for everyone who leads it. Space flips a card, ← means missed, → means got it (from either side of the card).
             </p>
           </div>
         </div>
@@ -342,21 +342,17 @@ export default function FlashcardDeck({ people }: { people: LeaderPerson[] }) {
       </button>
 
       <div className="mt-4 flex h-11 items-center justify-center gap-3">
-        {session.flipped ? (
-          <>
-            <button type="button" onClick={missed} className="rounded-lg border border-line bg-surface px-5 py-2 text-sm font-semibold text-ink hover:border-drop hover:text-drop">
-              ← Missed it
-            </button>
-            <button type="button" onClick={got} className={buttonCls}>
-              Got it →
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={flip} className={buttonCls}>
-            Show answer
-          </button>
-        )}
+        <button type="button" onClick={missed} className="rounded-lg border border-line bg-surface px-5 py-2 text-sm font-semibold text-ink hover:border-drop hover:text-drop">
+          ← Missed it
+        </button>
+        <button type="button" onClick={flip} className="rounded-lg border border-line bg-surface px-5 py-2 text-sm font-semibold text-ink hover:border-muted">
+          Flip
+        </button>
+        <button type="button" onClick={got} className={buttonCls}>
+          Got it →
+        </button>
       </div>
+      <p className="mt-2 text-center text-xs text-muted">Space flips · ← missed · → got it. The arrows work from either side of the card.</p>
     </div>
   );
 }
