@@ -1,3 +1,4 @@
+import LoadMoreOnScroll from "@/components/LoadMoreOnScroll";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -18,7 +19,6 @@ import { timeAgo, formatMedium, nowMs } from "@/lib/dates";
 import { unsaveArticle, refreshNews } from "./actions";
 import maOverview from "@/data/ma-overview.json";
 
-const MAX_SHOWN = 80;
 const SORT_KEYS: SortKey[] = ["date", "target", "acquiror", "price", "multiple"];
 
 type Params = {
@@ -307,7 +307,6 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
   const savedUrls = new Set(saved.map((s) => s.url));
   const counts = Object.fromEntries(TOPICS.map((t) => [t, tagged.filter((i) => i.topics.includes(t)).length]));
   const filtered = topic ? tagged.filter((i) => i.topics.includes(topic)) : tagged;
-  const shown = filtered.slice(0, MAX_SHOWN);
 
   return (
     <div className="max-w-[900px]">
@@ -351,16 +350,15 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
         </form>
       </div>
 
-      {shown.length === 0 ? (
+      {filtered.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">No headlines found{topic ? ` under ${topic}` : ""}. Try All, or a different search.</p>
       ) : (
-        <div className="space-y-3">
-          {shown.map((item) => (
+        <LoadMoreOnScroll>
+          {filtered.map((item) => (
             <NewsCard key={item.url} item={item} saved={savedUrls.has(item.url)} now={now} />
           ))}
-        </div>
+        </LoadMoreOnScroll>
       )}
-      {filtered.length > MAX_SHOWN && <p className="mt-4 text-xs text-muted">Showing the newest {MAX_SHOWN} of {filtered.length}. Use a filter or search to narrow it down.</p>}
     </div>
   );
 }
