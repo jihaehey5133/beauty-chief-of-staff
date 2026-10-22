@@ -11,7 +11,7 @@ This is a **private, single-user** site that works as her "chief of staff" for l
 Status: foundation only (auth, schema, layout with placeholder pages). Features come next.
 
 ## Stack
-- Next.js 16 (App Router, TypeScript, `src/` dir), Tailwind CSS v4
+- Next.js 16.4.2 (App Router, TypeScript, `src/` dir), Tailwind CSS v4
 - Supabase (Postgres + Auth) via `@supabase/ssr` and `@supabase/supabase-js`
 - GitHub (private repo `jihaehey5133/beauty-chief-of-staff`), hosted on Vercel
 - **Next.js 16 note:** `middleware` was renamed to **`proxy`** (`src/proxy.ts`). Read `node_modules/next/dist/docs/` before using Next APIs; they may differ from older docs.
@@ -58,6 +58,9 @@ People get exactly ONE photo (Replace / Remove, no extra "+" once one exists; `I
 - Sources live in `src/lib/news-sources.ts` (trade-press RSS feeds + Google News searches using `intitle:` so the company must be in the headline; junk/spam filters; chip topics). Parsing and caching in `src/lib/news.ts` (`'use cache'`, 30 min, tag `news`; the Refresh button calls `updateTag`). Tagging and company matching in `src/lib/news-match.ts` (accent/punctuation-insensitive; ambiguous brand names like Fresh / rhode / The Ordinary need exact capitalisation plus beauty context).
 - Any free-text search on the page queries Google News. English headlines only.
 - Home page shows the top 4 headlines in its own Suspense so slow feeds never block the page.
+
+## Aesthetics coverage
+News also covers aesthetics (injectables, devices, med spas, exosomes / Rejuran): topic chip "Aesthetics" (`AESTHETICS_RE` in `news-sources.ts`, used for tagging in `news-match.ts`), six Google News searches, an "Aesthetics deals" deal search, and two trade feeds (Dermatology Times, Plastic Surgery Practice) with a `filter` regex so general medical stories stay out. `src/data/seed-aesthetics.json` (26 companies: Galderma, Allergan Aesthetics, Merz, Revance, Evolus, InMode, Cutera, Beauty Health, LaserAway, Ever/Body, ZO, Obagi, etc., researched with a never-invent brief; many websites/founding years left null) is loaded by `ImportAesthetics` on /companies (auto-tries once per browser, button stays while any are missing) via `importAestheticsPack`. No new SQL.
 
 ## M&A deals (News > "M&A deals" tab)
 A sortable, filterable table (`DealsTable`, `DealEditor` pop-up form, state in URL params: acq (repeatable), year, q, sort, dir, news). Rows come from the `deals` table, loaded once with the "Load deals" button from `src/data/seed-deals.json` (101 deals: Jihae's Estée Lauder and L'Oréal spreadsheet, enriched, plus researched sector deals; every row has an announcement link, 13 are archive.org copies of dead links). Seed rows were researched by parallel agents with a "never invent a number or URL" brief, then checked: dedupe, 2011+ window, link check, multiple-vs-price sanity check; where sources disagreed with her sheet the sourced date is used and her original is in the row's notes.

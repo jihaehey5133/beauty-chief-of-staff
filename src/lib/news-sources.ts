@@ -1,7 +1,13 @@
 // Where the news comes from. All free, no accounts or API keys.
 // To add a source, add a line here.
 
-export type FeedSource = { name: string; url: string; topics?: string[] };
+// Words that mean a story is about aesthetics: injectables, devices, med spas, exosomes / Rejuran, and the big names.
+// Used to tag articles "Aesthetics" and to keep only the relevant stories from broad medical feeds.
+export const AESTHETICS_RE =
+  /aesthetic|injectable|botox|dysport|xeomin|daxxify|jeuveau|letybo|neurotoxin|\b(?:lip|facial|dermal|face|cheek|under-eye)\s+fillers?\b|juvederm|restylane|sculptra|radiesse|belotero|\bRHA\b|coolsculpting|med ?spas?|medical spas?|exosome|polynucleotide|\bPDRN\b|rejuran|skin ?boosters?|biostimulator|microneedling|energy[- ]based|hydrafacial|inmode|cutera|sofwave|cynosure|lumenis|galderma|allergan aesthetics|merz|evolus|revance|teoxane|prollenium|hugel|medytox|cosmetic (?:surgery|dermatology|procedure)|plastic surg/i;
+
+// filter: keep only items matching this (for broad medical feeds, so general dermatology research stays out)
+export type FeedSource = { name: string; url: string; topics?: string[]; filter?: RegExp };
 export type SearchSource = { label: string; query: string; days: number; cap?: number };
 
 // Trade press RSS feeds (headline + short summary; click through to read the full article).
@@ -10,6 +16,8 @@ export const FEEDS: FeedSource[] = [
   { name: "Glossy", url: "https://www.glossy.co/feed/" },
   { name: "WWD Beauty", url: "https://wwd.com/beauty-industry-news/feed/" },
   { name: "Premium Beauty News", url: "https://www.premiumbeautynews.com/spip.php?page=backend&lang=en" },
+  { name: "Dermatology Times", url: "https://www.dermatologytimes.com/rss", topics: ["Aesthetics"], filter: AESTHETICS_RE },
+  { name: "Plastic Surgery Practice", url: "https://www.plasticsurgerypractice.com/feed/", topics: ["Aesthetics"], filter: AESTHETICS_RE },
 ];
 
 // Google News searches, one per company / theme you follow.
@@ -24,6 +32,13 @@ export const SEARCHES: SearchSource[] = [
   { label: "Amorepacific", query: 'intitle:Amorepacific OR intitle:"Amore Pacific"', days: 14, cap: 10 },
   { label: "Beauty M&A", query: 'beauty (acquires OR acquisition OR "to acquire" OR "to buy") brand skincare OR makeup OR fragrance', days: 21, cap: 15 },
   { label: "Sunscreen", query: 'intitle:sunscreen OR intitle:"sun care" OR intitle:"SPF" brand', days: 30, cap: 15 },
+  // Aesthetics: injectables, devices, med spas, exosomes / Rejuran
+  { label: "Galderma", query: "intitle:Galderma", days: 14, cap: 12 },
+  { label: "Allergan Aesthetics / Botox", query: '"Allergan Aesthetics" OR Botox OR Juvederm OR CoolSculpting', days: 14, cap: 12 },
+  { label: "Merz, Revance, Evolus, Teoxane", query: 'intitle:"Merz Aesthetics" OR intitle:Revance OR intitle:Evolus OR intitle:Teoxane', days: 21, cap: 10 },
+  { label: "Injectables and med spas", query: '"dermal filler" OR neurotoxin OR injectables OR "med spa" OR medspa', days: 14, cap: 15 },
+  { label: "Exosomes, PDRN and Rejuran", query: 'exosomes skincare OR PDRN OR Rejuran OR polynucleotides', days: 30, cap: 12 },
+  { label: "Aesthetic devices", query: 'Hydrafacial OR InMode OR Cutera OR Sofwave OR "energy-based" aesthetics', days: 21, cap: 10 },
 ];
 
 // Searches used by the M&A tab to spot new deal announcements (wider than the News page: last 45-60 days).
@@ -33,6 +48,7 @@ export const DEAL_SEARCHES: SearchSource[] = [
   { label: "Fragrance deals", query: "fragrance OR perfume (acquires OR acquisition OR \"to acquire\")", days: 45, cap: 20 },
   { label: "Makeup and hair deals", query: 'makeup OR haircare OR cosmetics brand (acquires OR "to acquire" OR acquired OR "acquisition of")', days: 45, cap: 25 },
   { label: "Sunscreen deals", query: 'sunscreen OR "sun care" (acquires OR acquired OR acquisition)', days: 60, cap: 15 },
+  { label: "Aesthetics deals", query: '(aesthetics OR "med spa" OR medspa OR injectables OR dermatology) (acquires OR acquisition OR "to acquire" OR "agrees to buy")', days: 60, cap: 25 },
 ];
 
 // Junk to leave out: spammy shopping / market-research sites, and stock-ticker filler.
@@ -51,5 +67,5 @@ export const JUNK_TITLES: RegExp[] = [
 ];
 
 // The filter chips on the News page.
-export const TOPICS = ["M&A", "Public companies", "Sunscreen", "Indie brands"] as const;
+export const TOPICS = ["M&A", "Public companies", "Sunscreen", "Aesthetics", "Indie brands"] as const;
 export type Topic = (typeof TOPICS)[number];

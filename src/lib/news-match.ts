@@ -1,5 +1,5 @@
 import type { NewsItem } from "@/lib/news";
-import type { Topic } from "@/lib/news-sources";
+import { AESTHETICS_RE, type Topic } from "@/lib/news-sources";
 
 export type CompanyRef = { id: string; name: string; is_public: boolean };
 
@@ -60,6 +60,7 @@ export function tagItems(items: NewsItem[], companies: CompanyRef[]): TaggedItem
     const topics = new Set<Topic>();
     if (MA.test(item.title)) topics.add("M&A");
     if (SUN.test(text)) topics.add("Sunscreen");
+    if (AESTHETICS_RE.test(text) || item.sourceTopics.includes("Aesthetics")) topics.add("Aesthetics");
     if (BIG_PUBLIC.test(item.title) || inTitle.some((c) => c.is_public)) topics.add("Public companies");
     if (item.sourceTopics.includes("Indie brands") || inTitle.some((c) => !c.is_public)) topics.add("Indie brands");
     return { ...item, topics: [...topics], companies: matched };

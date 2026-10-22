@@ -5,6 +5,9 @@ import PanelSkeleton from "@/components/PanelSkeleton";
 import SubmitButton from "@/components/SubmitButton";
 import WatchlistPanel from "@/components/WatchlistPanel";
 import ImportStarter from "@/components/ImportStarter";
+import ImportAesthetics from "@/components/ImportAesthetics";
+import { sameCompany } from "@/lib/company-names";
+import aesthetics from "@/data/seed-aesthetics.json";
 import { Field, inputCls } from "@/components/ui";
 import { getCompanies } from "@/lib/companies";
 import { connection } from "next/server";
@@ -79,7 +82,13 @@ async function CompaniesTable({ searchParams }: { searchParams: Promise<{ type?:
 
   const all = await getCompanies();
   const needle = q.toLowerCase();
-  const importBox = all.length === 0 || showImport ? <ImportStarter /> : null;
+  const missingAesthetics = aesthetics.companies.filter((a) => !all.some((c) => sameCompany(c.name, a.name))).length;
+  const importBox = (
+    <>
+      {all.length === 0 || showImport ? <ImportStarter /> : null}
+      {all.length > 0 && missingAesthetics > 0 ? <ImportAesthetics missing={missingAesthetics} /> : null}
+    </>
+  );
   const companies = all.filter(
     (c) =>
       (!type || c.is_public === (type === "public")) &&

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeRich } from "@/lib/sanitize";
+import { sameCompany } from "@/lib/company-names";
 
 type SeedPerson = { name: string; role: string | null; background: string | null; why_they_matter: string | null };
 type SeedCompany = {
@@ -24,28 +25,19 @@ type SeedCompany = {
 
 export type ImportResult = { ok?: string; error?: string };
 
-// "Estée Lauder" and "Estee Lauder Companies" should count as the same company.
-function norm(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9+ ]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function sameCompany(a: string, b: string): boolean {
-  const x = norm(a);
-  const y = norm(b);
-  return x === y || x.startsWith(`${y} `) || y.startsWith(`${x} `);
-}
-
-// Loads the 35 starter companies (5 public giants + 30 indie/prestige skincare brands) with their
-// key people and long-form primers. Safe to run again: companies you already have are skipped
-// (their primer is filled in only if it is still empty).
 export async function importStarterData(): Promise<ImportResult> {
   const seed = (await import("@/data/seed-companies.json")).default as { companies: SeedCompany[] };
+  return runImport(seed.companies);
+}
+
+// Injectables, devices, med spas and medical skincare (Galderma, Allergan Aesthetics, InMode, LaserAway, ...).
+export async function importAestheticsPack(): Promise<ImportResult> {
+  const seed = (await import("@/data/seed-aesthetics.json")).default as { companies: SeedCompany[] };
+  return runImport(seed.companies);
+}
+
+// Safe to run again: companies you already have are skipped (their primer is filled in only if it is still empty).
+async function runImport(companies: SeedCompany[]): Promise<ImportResult> {
   const supabase = await createClient();
 
   const { data: existing, error: readError } = await supabase.from("companies").select("id, name, primer_html, financials_html");
@@ -63,7 +55,7 @@ export async function importStarterData(): Promise<ImportResult> {
   const toInsert: SeedCompany[] = [];
   let filled = 0;
 
-  for (const c of seed.companies) {
+  for (const c of companies) {
     const match = have.find((h) => sameCompany(h.name, c.name));
     if (!match) {
       toInsert.push(c);
@@ -109,7 +101,7 @@ export async function importStarterData(): Promise<ImportResult> {
   }
 
   revalidatePath("/companies");
-  const skipped = seed.companies.length - toInsert.length;
+  const skipped = companies.length - toInsert.length;
   return {
     ok: `Added ${added} companies and ${people} people. ${skipped > 0 ? `${skipped} were already there (${filled} got their primer filled in).` : ""}`.trim(),
   };

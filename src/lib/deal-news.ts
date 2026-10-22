@@ -14,7 +14,7 @@ export type DealCandidate = {
   headline: string;
 };
 
-const BEAUTY = /beauty|skin|cosmetic|makeup|make-up|fragrance|perfume|\bhair|sunscreen|sun ?care|personal care|salon|nail|serum|haircare|wellness|dermat/i;
+const BEAUTY = /beauty|skin|cosmetic|makeup|make-up|fragrance|perfume|\bhair|sunscreen|sun ?care|personal care|salon|nail|serum|haircare|wellness|dermat|aesthetic|injectable|med ?spa|botox|dermal filler|plastic surg/i;
 
 // Shopping / consumer headlines that merely contain the word "buy".
 const NOT_A_DEAL = /advent calendar|beauty box|prime day|black friday|cyber monday|gift|\bworth £|reduced|discount|best .* to buy|reasons to buy|should you buy|worth buying|is it too late|stock|shares|price target|analyst|portfolio|earnings/i;

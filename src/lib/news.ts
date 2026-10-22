@@ -134,7 +134,10 @@ export async function getNews(): Promise<NewsResult> {
   cacheTag("news");
 
   const jobs = [
-    ...FEEDS.map((f: FeedSource) => ({ name: f.name, load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []) })),
+    ...FEEDS.map((f: FeedSource) => ({
+      name: f.name,
+      load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []).filter((i) => !f.filter || f.filter.test(`${i.title} ${i.summary}`)),
+    })),
     ...SEARCHES.map((s) => ({ name: s.label, load: async () => parseFeed(await fetchXml(googleUrl(s.query, s.days)), "Google News", []).slice(0, s.cap ?? 12) })),
   ];
   return collect(jobs, 30);
@@ -157,7 +160,10 @@ export async function getDealHeadlines(): Promise<NewsResult> {
   cacheTag("news");
 
   const jobs = [
-    ...FEEDS.map((f: FeedSource) => ({ name: f.name, load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []) })),
+    ...FEEDS.map((f: FeedSource) => ({
+      name: f.name,
+      load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []).filter((i) => !f.filter || f.filter.test(`${i.title} ${i.summary}`)),
+    })),
     ...DEAL_SEARCHES.map((s) => ({ name: s.label, load: async () => parseFeed(await fetchXml(googleUrl(s.query, s.days)), "Google News", []).slice(0, s.cap ?? 20) })),
   ];
   return collect(jobs, 60);
