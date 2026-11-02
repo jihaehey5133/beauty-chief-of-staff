@@ -48,6 +48,18 @@ export async function unsaveArticle(url: string) {
   revalidatePath("/companies", "layout");
 }
 
+// Used by the Save / Saved button: reports problems as a message next to the button instead of crashing the page.
+export async function toggleSaved(input: SaveInput, saved: boolean): Promise<{ error?: string }> {
+  try {
+    if (saved) await unsaveArticle(input.url);
+    else await saveArticle(input);
+    return {};
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "unknown error";
+    return { error: /permission denied|row-level security|JWT|not authenticated/i.test(msg) ? "Your login looks expired. Log in again and retry." : msg };
+  }
+}
+
 // "Refresh": throw away the 30-minute cache so the next view fetches fresh headlines.
 export async function refreshNews() {
   updateTag("news");

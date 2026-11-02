@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { saveArticle, unsaveArticle } from "@/app/(app)/news/actions";
+import SaveButton from "@/components/SaveButton";
 import { timeAgo } from "@/lib/dates";
 import type { TaggedItem } from "@/lib/news-match";
 
@@ -35,17 +35,7 @@ export default function NewsCard({ item, saved, now }: { item: TaggedItem; saved
             </div>
           )}
         </div>
-        {saved ? (
-          <form action={unsaveArticle.bind(null, item.url)}>
-            <button className="whitespace-nowrap rounded-lg border border-pistachio bg-todo-bg px-3 py-1.5 text-xs font-semibold text-pistachio-ink" title="Click to remove from saved">
-              Saved ✓
-            </button>
-          </form>
-        ) : (
-          <form action={saveArticle.bind(null, { title: item.title, url: item.url, source: item.source, publishedAt: item.publishedAt, summary: item.summary })}>
-            <button className="whitespace-nowrap rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:border-aubergine">Save</button>
-          </form>
-        )}
+        <SaveButton input={{ title: item.title, url: item.url, source: item.source, publishedAt: item.publishedAt, summary: item.summary }} saved={saved} />
       </div>
     </article>
   );
