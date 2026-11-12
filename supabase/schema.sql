@@ -264,3 +264,50 @@ create policy "owner only" on public.deals
 
 grant select, insert, update, delete on public.deals to authenticated;
 revoke all on public.deals from anon;
+
+-- ---------- Notes: a OneNote-style notebook (sections and pages) ----------
+-- (Safe to run on an existing database. Run this whole block once.)
+
+create table if not exists public.note_sections (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  position   int not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.research_notes (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null default 'Untitled page',
+  topic      text,
+  body       text,                      -- formatted text (sanitized HTML)
+  section_id uuid references public.note_sections(id) on delete cascade,
+  created_by text,
+  updated_by text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists research_notes_section_idx on public.research_notes (section_id);
+create index if not exists research_notes_updated_idx on public.research_notes (updated_at desc);
+
+alter table public.note_sections enable row level security;
+alter table public.research_notes enable row level security;
+
+drop policy if exists "owner only" on public.note_sections;
+create policy "owner only" on public.note_sections
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+drop policy if exists "owner only" on public.research_notes;
+create policy "owner only" on public.research_notes
+  for all to authenticated
+  using ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu')
+  with check ((auth.jwt() ->> 'email') = 'jchoi@mba2028.hbs.edu');
+
+grant select, insert, update, delete on public.note_sections to authenticated;
+grant select, insert, update, delete on public.research_notes to authenticated;
+revoke all on public.note_sections from anon;
+revoke all on public.research_notes from anon;
+
+notify pgrst, 'reload schema';

@@ -7,6 +7,7 @@ const mobileLinks = [
   { href: "/todo", label: "To-do" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
+  { href: "/notes", label: "Notes" },
   { href: "/library", label: "Library" },
   { href: "/flashcards", label: "Flashcards" },
 ];

@@ -8,12 +8,20 @@ export function sanitizeRich(html: string): string {
   return sanitizeHtml(html, {
     allowedTags: [
       "p", "br", "strong", "b", "em", "i", "u", "s", "ul", "ol", "li", "h1", "h2", "h3", "h4", "blockquote", "mark", "span", "a", "code", "hr",
-      "table", "thead", "tbody", "tfoot", "tr", "th", "td", "sup", "sub",
+      "table", "thead", "tbody", "tfoot", "tr", "th", "td", "colgroup", "col", "sup", "sub",
     ],
     allowedAttributes: {
       a: ["href", "target", "rel"],
-      td: ["colspan", "rowspan"],
-      th: ["colspan", "rowspan"],
+      p: ["style"],
+      h1: ["style"],
+      h2: ["style"],
+      h3: ["style"],
+      h4: ["style"],
+      td: ["colspan", "rowspan", "colwidth"],
+      th: ["colspan", "rowspan", "colwidth"],
+      table: ["style"],
+      col: ["style", "span"],
+      colgroup: ["span"],
       span: ["style"],
       mark: ["style", "data-color"],
     },
@@ -21,6 +29,9 @@ export function sanitizeRich(html: string): string {
       "*": {
         color: colorValue,
         "background-color": colorValue,
+        "margin-left": [/^\d{1,3}px$/],
+        width: [/^\d{1,4}(\.\d+)?px$/],
+        "min-width": [/^\d{1,4}(\.\d+)?px$/],
         "font-size": [/^\d{1,3}(\.\d+)?(px|em|rem|%)$/],
       },
     },

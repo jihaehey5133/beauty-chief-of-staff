@@ -1,14 +1,7 @@
 "use client";
 
 import { useEditorState, type Editor } from "@tiptap/react";
-
-const COLORS = [
-  { name: "Red", value: "#d64550" },
-  { name: "Orange", value: "#d9782d" },
-  { name: "Green", value: "#3f9142" },
-  { name: "Blue", value: "#3b7dd8" },
-  { name: "Purple", value: "#8a4fbf" },
-];
+import { BLOCK_STYLES, PASTELS, TEXT_COLORS as COLORS, type BlockStyle } from "@/lib/editor-palette";
 
 const SIZES = [
   { label: "Small", value: "13px" },
@@ -34,7 +27,7 @@ function Btn({ onClick, active, label, children }: { onClick: () => void; active
 }
 
 // Formatting buttons above the rich text editor.
-export default function RichToolbar({ editor, tables = false }: { editor: Editor; tables?: boolean }) {
+export default function RichToolbar({ editor, tables = false, indent = false }: { editor: Editor; tables?: boolean; indent?: boolean }) {
   const s = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -46,11 +39,31 @@ export default function RichToolbar({ editor, tables = false }: { editor: Editor
       ordered: e.isActive("orderedList"),
       inTable: e.isActive("table"),
       size: (e.getAttributes("textStyle").fontSize as string | undefined) ?? "",
+      block: (e.isActive("heading", { level: 1 }) ? "h1" : e.isActive("heading", { level: 2 }) ? "h2" : e.isActive("heading", { level: 3 }) ? "h3" : "p") as BlockStyle,
     }),
   });
 
   return (
     <div className="flex flex-wrap items-center gap-1 border-b border-line p-2">
+      <select
+        aria-label="Text style"
+        title="Normal text or a header font"
+        value={s.block}
+        onChange={(e) => {
+          const v = e.target.value as BlockStyle;
+          const c = editor.chain().focus();
+          if (v === "p") c.setParagraph().run();
+          else c.setHeading({ level: Number(v.slice(1)) as 1 | 2 | 3 }).run();
+        }}
+        className="h-8 rounded-md border border-line bg-bg px-1.5 text-xs text-ink"
+      >
+        {BLOCK_STYLES.map((b) => (
+          <option key={b.value} value={b.value}>
+            {b.label}
+          </option>
+        ))}
+      </select>
+      <span className="mx-1 h-5 w-px bg-line" />
       <Btn label="Bold" active={s.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
         <b>B</b>
       </Btn>
@@ -60,8 +73,22 @@ export default function RichToolbar({ editor, tables = false }: { editor: Editor
       <Btn label="Underline" active={s.underline} onClick={() => editor.chain().focus().toggleUnderline().run()}>
         <u>U</u>
       </Btn>
-      <Btn label="Highlight" active={s.highlight} onClick={() => editor.chain().focus().toggleHighlight({ color: "#fff08a" }).run()}>
-        <span className="rounded-sm bg-[#fff08a] px-1 text-[#24172b]">H</span>
+      <span className="mx-1 h-5 w-px bg-line" />
+      <span className="text-[11px] text-muted">Highlight</span>
+      {PASTELS.map((c) => (
+        <button
+          key={c.value}
+          type="button"
+          aria-label={`${c.name} highlight`}
+          title={`${c.name} highlight`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().setHighlight({ color: c.value }).run()}
+          className="h-5 w-5 rounded-md border border-line"
+          style={{ backgroundColor: c.value }}
+        />
+      ))}
+      <Btn label="Remove highlight" active={false} onClick={() => editor.chain().focus().unsetHighlight().run()}>
+        <span className="text-xs underline">None</span>
       </Btn>
       <span className="mx-1 h-5 w-px bg-line" />
       <Btn label="Bulleted list" active={s.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>
@@ -70,6 +97,16 @@ export default function RichToolbar({ editor, tables = false }: { editor: Editor
       <Btn label="Numbered list" active={s.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
         1. List
       </Btn>
+      {indent && (
+        <>
+          <Btn label="Indent (Tab)" onClick={() => editor.chain().focus().indent().run()}>
+            <span className="text-xs">⇥ Indent</span>
+          </Btn>
+          <Btn label="Outdent (Shift+Tab)" onClick={() => editor.chain().focus().outdent().run()}>
+            <span className="text-xs">⇤ Outdent</span>
+          </Btn>
+        </>
+      )}
       <span className="mx-1 h-5 w-px bg-line" />
       <select
         aria-label="Text size"

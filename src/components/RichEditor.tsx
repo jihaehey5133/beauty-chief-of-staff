@@ -6,6 +6,8 @@ import { TextStyle, Color, FontSize } from "@tiptap/extension-text-style";
 import Highlight from "@tiptap/extension-highlight";
 import { TableKit } from "@tiptap/extension-table";
 import RichToolbar from "@/components/RichToolbar";
+import EditorContextMenu from "@/components/EditorContextMenu";
+import { Indent } from "@/lib/tiptap-indent";
 
 // A formatting editor (bold, lists, colors, sizes, highlight...). It reports its content as HTML
 // through onChange; an empty editor reports "".
@@ -29,7 +31,8 @@ export default function RichEditor({
       Color,
       FontSize,
       Highlight.configure({ multicolor: true }),
-      ...(tables ? [TableKit.configure({ table: { resizable: false } })] : []),
+      Indent,
+      ...(tables ? [TableKit.configure({ table: { resizable: true, cellMinWidth: 80 } })] : []),
     ],
     content: initialHtml,
     immediatelyRender: false,
@@ -39,8 +42,10 @@ export default function RichEditor({
 
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-bg">
-      {editor && <RichToolbar editor={editor} tables={tables} />}
-      <EditorContent editor={editor} />
+      {editor && <RichToolbar editor={editor} tables={tables} indent />}
+      <EditorContextMenu editor={editor} indent>
+        <EditorContent editor={editor} />
+      </EditorContextMenu>
     </div>
   );
 }

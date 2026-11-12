@@ -99,3 +99,7 @@ body {
 .rich .selectedCell::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--aubergine) 14%, transparent); pointer-events: none; }
 .rich .tableWrapper { overflow-x: auto; }
 .rich .tableWrapper table { display: table; }
+/* drag a column border to make a column wider or narrower (like OneNote) */
+.rich .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: -2px; width: 4px; background-color: var(--pistachio); pointer-events: none; }
+.rich.resize-cursor, .resize-cursor .rich, .resize-cursor { cursor: col-resize; }
+.rich td, .rich th { min-width: 60px; }
