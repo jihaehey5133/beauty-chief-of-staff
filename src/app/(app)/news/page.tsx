@@ -8,6 +8,7 @@ import NewsCard from "@/components/NewsCard";
 import DealsTable from "@/components/DealsTable";
 import DealEditor from "@/components/DealEditor";
 import ImportDeals from "@/components/ImportDeals";
+import OrgWatchlist from "@/components/OrgWatchlist";
 import { getNews, searchNews, getDealHeadlines } from "@/lib/news";
 import { tagItems } from "@/lib/news-match";
 import { TOPICS, type Topic } from "@/lib/news-sources";
@@ -18,6 +19,9 @@ import { sanitizeRich } from "@/lib/sanitize";
 import { timeAgo, formatMedium, nowMs } from "@/lib/dates";
 import { unsaveArticle, refreshNews } from "./actions";
 import maOverview from "@/data/ma-overview.json";
+
+// The Watchlist view fans out to roughly 45 Google News searches on a cold cache, so give it room.
+export const maxDuration = 60;
 
 const SORT_KEYS: SortKey[] = ["date", "target", "acquiror", "price", "multiple"];
 
@@ -31,6 +35,8 @@ type Params = {
   dir?: string;
   news?: string;
   import?: string;
+  org?: string; // Watchlist view: the organization to open
+  cat?: string; // Watchlist view: the category filter
 };
 
 function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
@@ -78,7 +84,7 @@ function updatedAt(iso: string): string {
 async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) {
   await connection(); // headlines are time-sensitive and use your login, so never prerender
   const sp = await searchParams;
-  const view = sp.view === "saved" || sp.view === "deals" || sp.view === "playbook" ? sp.view : "latest";
+  const view = sp.view === "saved" || sp.view === "deals" || sp.view === "playbook" || sp.view === "watch" ? sp.view : "latest";
   const topic = (TOPICS as readonly string[]).includes(sp.topic ?? "") ? (sp.topic as Topic) : undefined;
   const q = (sp.q ?? "").trim().slice(0, 120);
   const now = nowMs();
@@ -96,8 +102,21 @@ async function NewsContent({ searchParams }: { searchParams: Promise<Params> }) 
       <Chip href="/news?view=deals" active={view === "deals" || view === "playbook"}>
         M&amp;A deals
       </Chip>
+      <Chip href="/news?view=watch" active={view === "watch"}>
+        Watchlist
+      </Chip>
     </div>
   );
+
+  // ---- Sobaek watchlist: the outreach tracker and competitor landscape, for call prep ----
+  if (view === "watch") {
+    return (
+      <div className="max-w-[1100px]">
+        {nav}
+        <OrgWatchlist orgId={sp.org} category={sp.cat} savedUrls={new Set(saved.map((s) => s.url))} now={now} />
+      </div>
+    );
+  }
 
   // ---- M&A playbook: your original write-up (read-only) ----
   if (view === "playbook") {

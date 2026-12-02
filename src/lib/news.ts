@@ -1,6 +1,7 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { XMLParser } from "fast-xml-parser";
-import { FEEDS, SEARCHES, DEAL_SEARCHES, BLOCKED_SOURCES, JUNK_TITLES, type FeedSource } from "@/lib/news-sources";
+import { FEEDS, SEARCHES, SCIENCE_SEARCHES, DEAL_SEARCHES, BLOCKED_SOURCES, JUNK_TITLES, type FeedSource } from "@/lib/news-sources";
+import { orgBatches } from "@/lib/org-watchlist";
 
 export type NewsItem = {
   title: string;
@@ -110,7 +111,7 @@ function isWorthShowing(it: NewsItem): boolean {
   return !JUNK_TITLES.some((re) => re.test(it.title));
 }
 
-async function collect(jobs: { name: string; load: () => Promise<NewsItem[]> }[], maxAgeDays: number): Promise<NewsResult> {
+async function collect(jobs: { name: string; load: () => Promise<NewsItem[]> }[], maxAgeDays: number, maxItems = 250): Promise<NewsResult> {
   const results = await Promise.allSettled(jobs.map((j) => j.load()));
   const failed: string[] = [];
   const all: NewsItem[] = [];
@@ -120,7 +121,7 @@ async function collect(jobs: { name: string; load: () => Promise<NewsItem[]> }[]
   const items = dedupe(all.filter(isWorthShowing))
     .filter((i) => !i.publishedAt || new Date(i.publishedAt).getTime() >= cutoff)
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""))
-    .slice(0, 250);
+    .slice(0, maxItems);
   return { items, fetchedAt: new Date().toISOString(), failed };
 }
 
@@ -138,9 +139,27 @@ export async function getNews(): Promise<NewsResult> {
       name: f.name,
       load: async () => parseFeed(await fetchXml(f.url), f.name, f.topics ?? []).filter((i) => !f.filter || f.filter.test(`${i.title} ${i.summary}`)),
     })),
-    ...SEARCHES.map((s) => ({ name: s.label, load: async () => parseFeed(await fetchXml(googleUrl(s.query, s.days)), "Google News", []).slice(0, s.cap ?? 12) })),
+    ...[...SEARCHES, ...SCIENCE_SEARCHES].map((s) => ({
+      name: s.label,
+      load: async () => parseFeed(await fetchXml(googleUrl(s.query, s.days)), "Google News", []).slice(0, s.cap ?? 12),
+    })),
   ];
   return collect(jobs, 30);
+}
+
+// News about the Sobaek watchlist organizations (the outreach tracker and the competitor landscape).
+// They go out as batched searches, so roughly a dozen requests cover all ~75 of them. Cached for an hour.
+export async function getWatchlistNews(): Promise<NewsResult> {
+  "use cache";
+  cacheLife({ stale: 600, revalidate: 3600, expire: 14400 });
+  cacheTag("news");
+
+  const jobs = orgBatches().map((b) => ({
+    name: b.label,
+    load: async () => parseFeed(await fetchXml(googleUrl(b.query, b.days)), "Google News", []).slice(0, b.cap),
+  }));
+  // ~75 organizations across ~45 searches, so the usual 250-item cap would drop the quieter ones.
+  return collect(jobs, 60, 900);
 }
 
 // Any search you type in the box (Google News).

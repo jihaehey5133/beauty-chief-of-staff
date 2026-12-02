@@ -1,5 +1,6 @@
 import type { NewsItem } from "@/lib/news";
-import { AESTHETICS_RE, type Topic } from "@/lib/news-sources";
+import { AESTHETICS_RE, BIOTECH_SKIN_RE, type Topic } from "@/lib/news-sources";
+import { matchOrgs, type Org } from "@/lib/org-watchlist";
 
 export type CompanyRef = { id: string; name: string; is_public: boolean };
 
@@ -47,7 +48,9 @@ const MA = /\b(acqui\w*|merger|merges?|merged|buyout|takeover|divest\w*|to buy|b
 const SUN = /sunscreen|sun ?care|\bSPF\b|sunblock/i;
 const BIG_PUBLIC = /est[ée]e lauder|l['’]or[ée]al|e\.l\.f|shiseido|kenvue|amorepacific/i;
 
-export type TaggedItem = NewsItem & { topics: Topic[]; companies: CompanyRef[] };
+// `orgs` are Sobaek watchlist organizations named in the story (the outreach tracker and competitor
+// landscape). They are separate from `companies`, which are the beauty CRM.
+export type TaggedItem = NewsItem & { topics: Topic[]; companies: CompanyRef[]; orgs: Org[] };
 
 export function tagItems(items: NewsItem[], companies: CompanyRef[]): TaggedItem[] {
   const matchers = buildMatchers(companies);
@@ -57,12 +60,18 @@ export function tagItems(items: NewsItem[], companies: CompanyRef[]): TaggedItem
     // Tags only count companies named in the HEADLINE, so a passing mention doesn't count.
     const inTitle = matchers.filter((m) => m.test(item.title, item.title)).map((m) => m.company);
 
+    // Watchlist organizations: a name in the headline is a real hit; a name only in the summary is a mention.
+    const orgHits = matchOrgs(item.title, item.summary);
+    const orgs = orgHits.map((h) => h.org);
+
     const topics = new Set<Topic>();
+    if (orgHits.some((h) => h.inTitle)) topics.add("Watchlist");
+    if (BIOTECH_SKIN_RE.test(text)) topics.add("Biotech skincare");
     if (MA.test(item.title)) topics.add("M&A");
     if (SUN.test(text)) topics.add("Sunscreen");
     if (AESTHETICS_RE.test(text) || item.sourceTopics.includes("Aesthetics")) topics.add("Aesthetics");
     if (BIG_PUBLIC.test(item.title) || inTitle.some((c) => c.is_public)) topics.add("Public companies");
     if (item.sourceTopics.includes("Indie brands") || inTitle.some((c) => !c.is_public)) topics.add("Indie brands");
-    return { ...item, topics: [...topics], companies: matched };
+    return { ...item, topics: [...topics], companies: matched, orgs };
   });
 }

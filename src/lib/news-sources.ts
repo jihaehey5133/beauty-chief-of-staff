@@ -6,6 +6,12 @@
 export const AESTHETICS_RE =
   /aesthetic|injectable|botox|dysport|xeomin|daxxify|jeuveau|letybo|neurotoxin|\b(?:lip|facial|dermal|face|cheek|under-eye)\s+fillers?\b|juvederm|restylane|sculptra|radiesse|belotero|\bRHA\b|coolsculpting|med ?spas?|medical spas?|exosome|polynucleotide|\bPDRN\b|rejuran|skin ?boosters?|biostimulator|microneedling|energy[- ]based|hydrafacial|inmode|cutera|sofwave|cynosure|lumenis|galderma|allergan aesthetics|merz|evolus|revance|teoxane|prollenium|hugel|medytox|cosmetic (?:surgery|dermatology|procedure)|plastic surg/i;
 
+// Words that mean a story is about the biotech-skincare science Sobaek competes on: growth factors,
+// aptamers and DNA actives, exosomes, and the engineered peptides sold as substitutes for whole proteins.
+// Used to tag articles "Biotech skincare".
+export const BIOTECH_SKIN_RE =
+  /growth ?factors?|\bFGF-?2?\b|\bbFGF\b|\bEGF\b|\bTGF-?(?:beta|β)?\b|\bIGF-?1?\b|\bKGF\b|\bVEGF\b|\bFGFR1?\b|sh-(?:poly|oligo)peptide|conditioned media|stem[- ]cell (?:serum|skincare|conditioned)|aptamer|\bPDRN\b|polynucleotide|salmon DNA|exosome|extracellular vesicle|biomimetic peptide|copper peptide|matrixyl|argireline|oligopeptide-\d|tripeptide|tetrapeptide|pentapeptide|hexapeptide|defensin|recombinant protein|cosmeceutical|\bMoCRA\b|\bMFDS\b/i;
+
 // filter: keep only items matching this (for broad medical feeds, so general dermatology research stays out)
 export type FeedSource = { name: string; url: string; topics?: string[]; filter?: RegExp };
 export type SearchSource = { label: string; query: string; days: number; cap?: number };
@@ -41,6 +47,18 @@ export const SEARCHES: SearchSource[] = [
   { label: "Aesthetic devices", query: 'Hydrafacial OR InMode OR Cutera OR Sofwave OR "energy-based" aesthetics', days: 21, cap: 10 },
 ];
 
+// The science Sobaek competes on. These run with the Latest feed, so the headlines show up next to
+// the rest of the industry rather than only inside the Watchlist view.
+export const SCIENCE_SEARCHES: SearchSource[] = [
+  { label: "Growth factors in skincare", query: '("growth factor" OR "growth factors") (skincare OR serum OR cosmetic OR dermatology)', days: 30, cap: 15 },
+  { label: "FGF, EGF and recombinant proteins", query: '\"sh-Polypeptide-1\" OR \"sh-Oligopeptide-1\" OR bFGF OR \"FGF-2\" OR (EGF skincare)', days: 45, cap: 12 },
+  { label: "Aptamers", query: 'aptamer (skin OR skincare OR cosmetic OR dermatology OR consumer)', days: 60, cap: 12 },
+  { label: "PDRN and salmon DNA", query: '\"PDRN\" OR polynucleotide OR \"salmon DNA\" (skin OR skincare OR clinic OR injectable)', days: 30, cap: 15 },
+  { label: "Exosome skincare", query: 'exosome (skincare OR serum OR dermatology OR aesthetics)', days: 30, cap: 12 },
+  { label: "Peptide actives", query: '\"biomimetic peptide\" OR \"copper peptide\" OR Matrixyl OR \"peptide serum\" (skincare OR launch OR clinical)', days: 30, cap: 12 },
+  { label: "Cosmetic claims and regulation", query: '(MoCRA OR \"cosmetic claims\" OR \"FDA cosmetic\" OR MFDS) (skincare OR cosmetic)', days: 45, cap: 10 },
+];
+
 // Searches used by the M&A tab to spot new deal announcements (wider than the News page: last 45-60 days).
 export const DEAL_SEARCHES: SearchSource[] = [
   { label: "Beauty deals", query: 'beauty (acquires OR acquisition OR "to acquire" OR "to buy" OR "agrees to buy" OR "snaps up")', days: 45, cap: 30 },
@@ -67,5 +85,5 @@ export const JUNK_TITLES: RegExp[] = [
 ];
 
 // The filter chips on the News page.
-export const TOPICS = ["M&A", "Public companies", "Sunscreen", "Aesthetics", "Indie brands"] as const;
+export const TOPICS = ["Watchlist", "Biotech skincare", "M&A", "Public companies", "Sunscreen", "Aesthetics", "Indie brands"] as const;
 export type Topic = (typeof TOPICS)[number];
