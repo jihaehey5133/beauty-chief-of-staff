@@ -4,12 +4,10 @@ import Sidebar from "@/components/Sidebar";
 
 const mobileLinks = [
   { href: "/", label: "Home" },
-  { href: "/todo", label: "To-do" },
   { href: "/news", label: "News" },
   { href: "/companies", label: "Companies" },
   { href: "/notes", label: "Notes" },
   { href: "/library", label: "Library" },
-  { href: "/flashcards", label: "Flashcards" },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {

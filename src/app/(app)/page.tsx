@@ -3,7 +3,6 @@ import Link from "next/link";
 import { connection } from "next/server";
 import PageHeader from "@/components/PageHeader";
 import PanelSkeleton from "@/components/PanelSkeleton";
-import TodoPanel from "@/components/TodoPanel";
 import { Panel } from "@/components/ui";
 import { formatLong, greeting, nowMs, timeAgo } from "@/lib/dates";
 import { getNews } from "@/lib/news";
@@ -24,7 +23,7 @@ async function LatestNews() {
   if (items.length === 0) return <p className="text-sm text-muted">No headlines right now.</p>;
   return (
     <ul className="space-y-3">
-      {items.slice(0, 4).map((i) => (
+      {items.slice(0, 6).map((i) => (
         <li key={i.url}>
           <a href={i.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium leading-snug text-ink hover:text-aubergine hover:underline">
             {i.title}
@@ -53,21 +52,26 @@ async function HomeContent() {
         meta={<strong className="block text-[15px] text-ink">{formatLong()}</strong>}
       />
 
-      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel title="News" action={<OpenLink href="/news" />}>
+          <Suspense fallback={<p className="text-sm text-muted">Loading headlines...</p>}>
+            <LatestNews />
+          </Suspense>
+        </Panel>
         <div className="space-y-4">
-          <Panel title="News" action={<OpenLink href="/news" />}>
-            <Suspense fallback={<p className="text-sm text-muted">Loading headlines...</p>}>
-              <LatestNews />
-            </Suspense>
-          </Panel>
           <Panel title="Companies" action={<OpenLink href="/companies" />}>
             <p className="text-sm text-muted">Your beauty brands and the people who lead them.</p>
+          </Panel>
+          <Panel title="Watchlist" action={<OpenLink href="/news?view=watch" />}>
+            <p className="text-sm text-muted">The organizations you take calls with, and what has been written about them lately.</p>
+          </Panel>
+          <Panel title="Notes" action={<OpenLink href="/notes" />}>
+            <p className="text-sm text-muted">Your research notebook, in sections and pages.</p>
           </Panel>
           <Panel title="Library" action={<OpenLink href="/library" />}>
             <p className="text-sm text-muted">Videos, podcasts and articles you want to remember, with your takeaways.</p>
           </Panel>
         </div>
-        <TodoPanel />
       </div>
     </div>
   );

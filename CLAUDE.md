@@ -4,9 +4,8 @@
 Jihae Choi (jchoi@mba2028.hbs.edu), an HBS student, is a **beginner** developer. Explain things in plain language and say clearly when she needs to do something herself (logging in, copying keys).
 
 This is a **private, single-user** site that works as her "chief of staff" for learning the beauty industry. She is exploring a career in beauty or starting her own **sunscreen brand**. Planned features (not built yet unless noted):
-1. **To-Do list**: running tasks, optional due dates, optionally linked to a company.
-2. **News feed**: daily beauty industry news (articles, M&A, public company news: Estee Lauder, L'Oreal, e.l.f., Shiseido, etc.).
-3. **Companies CRM**: beauty companies (especially indie brands) and key people (founders, CEOs), with notes, linked articles and a **flashcard mode** to memorize who leads which brand.
+1. **News feed**: daily beauty industry news (articles, M&A, public company news: Estee Lauder, L'Oreal, e.l.f., Shiseido, etc.).
+2. **Companies CRM**: beauty companies (especially indie brands) and key people (founders, CEOs), with notes and linked articles.
 
 Status: foundation only (auth, schema, layout with placeholder pages). Features come next.
 
@@ -43,7 +42,7 @@ Never use or expose the Supabase secret / service_role key in client code.
 - `people`: id, name, role, company_id -> companies (set null on delete), background, why_they_matter, created_at
 - `articles`: id, title, url (unique), source, published_at, summary, created_at
 - `article_companies`: (article_id, company_id) join table linking articles to companies
-- `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at
+- `tasks`: id, title, due_date, done, company_id -> companies (optional), created_at. **Unused since Dec 2026**: the To-do section was removed. The table and its rows were deliberately left in place, so the feature can come back without losing anything. Do not drop it without asking.
 - `notes`: id, body, company_id -> companies, person_id -> people (at least one required), created_at
 - `library_items`: id, url, kind (youtube|spotify|article), title, description, thumbnail_url, site_name, listened_on (date), topic ("Company / Topic" free text, filter chips on the library page), takeaways (sanitized HTML from the Tiptap editor; old plain text is converted on read, see `src/lib/sanitize.ts`), created_at. Embeds are derived from `url` at render time (`src/lib/embeds.ts`); title/description/thumbnail come from oEmbed or OpenGraph at add time (`src/lib/metadata.ts`, SSRF-guarded).
 
@@ -77,11 +76,6 @@ Jihae also helps a Korean growth-factor biotech skincare company (Sobaek, a desi
 - **Watch the aliases.** A name that is also an everyday word or another company's name produces false matches: "TriHex" matched a Twitch streamer, "Revox" is an audio brand, "Cell Forte" a supplement. Set `context: true` (requires beauty/clinic words nearby) or drop the alias. "Aesthetic Partners" still matches the unrelated "Vy Aesthetic Partners"; her tracker lists that row as unconfirmed anyway.
 - Many private med spas and small clinical brands genuinely have no news. The page says so rather than implying the search failed.
 
-## Flashcards (/flashcards)
-Memorise who leads which brand. No new tables: cards are built in the browser from `people` joined to `companies` (`getLeaderPeople` on the server; pure logic in `src/lib/flashcards-core.ts` so the client component never imports server code). One card per CEO/founder (role matches founder / co-founder / CEO / chief executive; chairs, presidents and managing directors are excluded unless "Everyone on file" is chosen), so a brand with a founder and a different CEO is quizzed on both. Modes: Name to Brand, Brand to Names (lists everyone who leads the brand), Mixed. Session: shuffle, flip (Space or the Flip button), Left = missed, Right = got it. The arrow keys and the always-visible on-screen buttons work from EITHER side of the card (no need to flip first); missed cards return after ~3 cards; end screen lists the misses with "Practice the ones I missed". Progress is per session only (not saved). Brands with no named CEO/founder have no card: add people on the company page.
-Headshots: a person's first uploaded picture (`images.person_id`) shows above their name on the card (`getLeaderPeople` signs 1-hour links); on Brand to Names cards each leader's photo shows beside their name on the back.
-Refresh mode: the deck is rebuilt from the server whenever fresh `people` props arrive. "Refresh deck" calls `router.refresh()`; it also runs automatically when the tab regains focus (max every 15 s) and every 30 minutes (signed photo links expire after an hour). An in-progress session is merged, not restarted (`reconcileSession` in `flashcards-core.ts`: deleted brands and people drop out, edits and new photos update in place, new people are slotted into the queue, progress is kept; practising "only the ones I missed" never gains new cards). Pure logic is unit-tested with a scratch script, so keep it free of server imports. Deleted companies disappear because `people.company_id` is set to null on delete and `getLeaderPeople` only returns people with a company.
-
 ## Notes (/notes): a OneNote-style notebook
 Ported from the Sunscreen HQ site (same code, no starter notes and no automatic connections). Sections down the left (add / rename / delete; deleting a section deletes its pages after a confirm), pages of the open section in the middle (+ New page), the open page on the right; URL `/notes?s=<section id>&p=<page id>`. Tables `note_sections` (name, position) and `research_notes` (title, body = sanitized HTML, section_id, created_by / updated_by, timestamps): SQL at the bottom of `supabase/schema.sql` ("Notes" block), run it in the Supabase SQL Editor before using the page (the page says so until then). `NotebookLayout` lets each pane collapse to a thin strip (remembered in localStorage) and has a Full page mode (Esc to leave). `NoteEditor`: one Edit, one Save (`savePage` returns {error}). The editor is the shared `RichEditor` (also used by the company Primer and Financials tabs and company notes): text style picker (Normal / Title / Header / Subheader), bold / italic / underline, six pastel highlights, bullets, numbering, indent (Tab / Shift+Tab, `src/lib/tiptap-indent.ts`), size, colors, tables with draggable column borders, and a right-click menu (`EditorContextMenu`; Shift + right-click for the browser menu). `sanitizeRich` allows what these produce (margin-left, colgroup / col / colwidth, px widths). If the Sunscreen HQ editor changes, port the change here too (the two sites share no code automatically).
 
@@ -93,7 +87,7 @@ Ported from the Sunscreen HQ site (same code, no starter notes and no automatic 
 - Project lives at `C:\Users\jihae\code\beauty-chief-of-staff` (deliberately outside OneDrive)
 
 ## Suggested next steps
-1. Optional flashcard upgrades (save progress across sessions, show the person's photo), 2. Link library items to companies, 3. Keep-alive ping so the free Supabase project never pauses (it pauses after ~7 days of no use).
+1. Link library items to companies, 2. Keep-alive ping so the free Supabase project never pauses (it pauses after ~7 days of no use).
 
 ## Design system
 Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavender, serif headings). Tokens live in `src/app/globals.css` (light + dark) and are exposed as Tailwind colors: `bg`, `surface`, `ink`, `muted`, `line`, `aubergine`, `pistachio(-ink)`, `lavender`, `drop`, `urgent`, `important`, `todo` (+ `-bg` variants). Fonts: Instrument Serif (`font-serif`, headings and big numbers) and Inter (body). Patterns: small uppercase "eyebrow" labels, big serif counters (`Stats`), rounded panels with serif titles (italic green accent word, e.g. "To-dos"). Reuse `PageHeader`, `Stats` and the panel style for new pages.
@@ -107,8 +101,9 @@ Modeled on a classmate's dashboard Jihae likes (soft aubergine/pistachio/lavende
 - Mutations are server actions next to their page (`todo/actions.ts`) that call `revalidatePath`.
 
 ## Status
-Built: login; To-Do (`TodoPanel`: flat list, progress bar, add box at the bottom, done items stay until deleted; deliberately no due-date field, Jihae writes dates in the task text; `tasks.due_date`/`company_id` columns exist but unused); dashboard home; Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways). Companies page also has filters (public/private + search), the watchlist panel, a starter-data import, and Primer/Financials tabs on company pages.
-Also built: News (Latest / Saved / M&A deals table, see above). Also built: Flashcards. Notes (blank OneNote-style notebook) is built. Not built yet: linking library items to companies, person-level notes (notes.person_id exists), task-company links.
+Built: login; dashboard home (News plus links to Companies, Watchlist, Notes and Library); Companies CRM (`/companies` table with key people, `/companies/[id]` with editable details, People, Notes); Library (`/library` table newest first, `/library/[id]` with YouTube/Spotify embed or article preview card, date listened, takeaways). Companies page also has filters (public/private + search), the watchlist panel, a starter-data import, and Primer/Financials tabs on company pages.
+Also built: News (Latest / Saved / M&A deals / Watchlist, see above) and Notes (a OneNote-style notebook).
+**Removed Dec 2026 (she found them unhelpful): To-do and Flashcards.** Code deleted in one commit, so `git log` has it if either is ever wanted back; the `tasks` table still holds her old rows. Not built yet: linking library items to companies, person-level notes (notes.person_id exists), task-company links.
 Deploy: `vercel deploy --prod` (Vercel project jihae3/beauty-chief-of-staff; GitHub auto-deploy is not connected).
 - Dates default to today (America/New_York): new library items get `listened_on = today`, and the date input falls back to today. Keep that convention for any new date field.
 - Rich text: `src/components/ItemNotes.tsx` + `RichToolbar.tsx` (Tiptap: bold/italic/underline/highlight, bullets/numbers, color, size). One section holds title, date, topic, description and takeaways: one Edit button opens all of it, one Save (`saveLibraryItem`) closes it. Always run HTML through `sanitizeRich` before saving and before rendering.
