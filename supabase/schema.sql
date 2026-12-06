@@ -311,3 +311,61 @@ revoke all on public.note_sections from anon;
 revoke all on public.research_notes from anon;
 
 notify pgrst, 'reload schema';
+
+-- ---------- Team access: more than one person can use the site ----------
+-- (Safe to run again. Re-run this whole block every time you add or remove someone.)
+--
+-- Put every allowed email in the list below. This is the database half of adding a person;
+-- the other half is the ALLOWED_EMAILS setting in .env.local and in Vercel. Both are needed:
+-- the list below decides what the database will answer, ALLOWED_EMAILS decides who gets past the login page.
+-- You also create each person's login by hand in Supabase (Authentication > Users > Add user),
+-- because public signups are turned off.
+
+create or replace function public.is_team() returns boolean
+language sql stable as $$
+  select lower(coalesce(auth.jwt() ->> 'email', '')) in (
+    'jchoi@mba2028.hbs.edu'
+    -- , 'someone@example.com'
+  )
+$$;
+
+grant execute on function public.is_team() to authenticated;
+
+-- Swap every "owner only" table policy for the team check.
+do $$
+declare t text;
+begin
+  foreach t in array array['companies', 'people', 'articles', 'article_companies', 'tasks', 'notes',
+                           'library_items', 'watchlist', 'images', 'deals', 'note_sections', 'research_notes']
+  loop
+    if exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = t) then
+      execute format('alter table public.%I enable row level security', t);
+      execute format('drop policy if exists "owner only" on public.%I', t);
+      execute format('drop policy if exists "team only" on public.%I', t);
+      execute format('create policy "team only" on public.%I for all to authenticated using (public.is_team()) with check (public.is_team())', t);
+      execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+      execute format('revoke all on public.%I from anon', t);
+    end if;
+  end loop;
+end $$;
+
+-- The same for the private picture bucket.
+drop policy if exists "owner read images"   on storage.objects;
+drop policy if exists "owner upload images" on storage.objects;
+drop policy if exists "owner update images" on storage.objects;
+drop policy if exists "owner delete images" on storage.objects;
+drop policy if exists "team read images"    on storage.objects;
+drop policy if exists "team upload images"  on storage.objects;
+drop policy if exists "team update images"  on storage.objects;
+drop policy if exists "team delete images"  on storage.objects;
+
+create policy "team read images" on storage.objects
+  for select to authenticated using (bucket_id = 'images' and public.is_team());
+create policy "team upload images" on storage.objects
+  for insert to authenticated with check (bucket_id = 'images' and public.is_team());
+create policy "team update images" on storage.objects
+  for update to authenticated using (bucket_id = 'images' and public.is_team());
+create policy "team delete images" on storage.objects
+  for delete to authenticated using (bucket_id = 'images' and public.is_team());
+
+notify pgrst, 'reload schema';

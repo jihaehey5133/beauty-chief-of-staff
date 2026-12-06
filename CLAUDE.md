@@ -3,7 +3,7 @@
 ## Owner and goals
 Jihae Choi (jchoi@mba2028.hbs.edu), an HBS student, is a **beginner** developer. Explain things in plain language and say clearly when she needs to do something herself (logging in, copying keys).
 
-This is a **private, single-user** site that works as her "chief of staff" for learning the beauty industry. She is exploring a career in beauty or starting her own **sunscreen brand**. Planned features (not built yet unless noted):
+This is a **private** site, shared with a short allow-list of people, that works as her "chief of staff" for learning the beauty industry. She is exploring a career in beauty or starting her own **sunscreen brand**. Planned features (not built yet unless noted):
 1. **News feed**: daily beauty industry news (articles, M&A, public company news: Estee Lauder, L'Oreal, e.l.f., Shiseido, etc.).
 2. **Companies CRM**: beauty companies (especially indie brands) and key people (founders, CEOs), with notes and linked articles.
 
@@ -15,15 +15,17 @@ Status: foundation only (auth, schema, layout with placeholder pages). Features 
 - GitHub (private repo `jihaehey5133/beauty-chief-of-staff`), hosted on Vercel
 - **Next.js 16 note:** `middleware` was renamed to **`proxy`** (`src/proxy.ts`). Read `node_modules/next/dist/docs/` before using Next APIs; they may differ from older docs.
 
-## Auth model (single user)
-- Email + password via Supabase Auth. Public signups are **disabled** in the Supabase dashboard; the one user was created manually.
-- Three layers keep everyone else out: (1) `src/proxy.ts` redirects anyone not logged in as the owner to `/login`; (2) `signIn` in `src/app/login/actions.ts` rejects other emails; (3) Row Level Security policies allow only the owner's email (`auth.jwt() ->> 'email'`).
-- Owner email lives in `src/lib/owner.ts` (env `OWNER_EMAIL`) and is hardcoded in `supabase/schema.sql` policies.
+## Auth model (small team, allow-list)
+- Email + password via Supabase Auth. Public signups are **disabled** in the Supabase dashboard, so every user is created by hand (Authentication > Users > Add user).
+- Three layers keep everyone else out: (1) `src/proxy.ts` redirects anyone not on the list to `/login`; (2) `signIn` in `src/app/login/actions.ts` rejects other emails; (3) Row Level Security policies call `public.is_team()`.
+- **Adding a person takes two steps and both are required.** (a) Add their email to `ALLOWED_EMAILS` in `.env.local` and in Vercel — this gets them past the login page. (b) Add it to `public.is_team()` in the "Team access" block at the bottom of `supabase/schema.sql` and re-run that block — this makes the database answer them. Only (a) and they log in to a blank site; only (b) and they cannot log in at all. Then create their Supabase user.
+- `src/lib/owner.ts` exports `ALLOWED_EMAILS` and `isAllowed()`; it falls back to the old `OWNER_EMAIL` variable and then to Jihae's address, so an environment that was never updated still works and still admits only her.
+- Everyone on the list is a **full collaborator**: one shared dataset, and anyone can edit or delete anything. There is no read-only role and no per-user data. Adding either would mean reworking every table.
 
 ## Environment variables (`.env.local`, never commit; also set in Vercel)
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `OWNER_EMAIL`
+- `ALLOWED_EMAILS` (comma-separated; the older `OWNER_EMAIL` still works as a fallback)
 Never use or expose the Supabase secret / service_role key in client code.
 
 ## Code layout

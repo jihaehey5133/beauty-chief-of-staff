@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isOwner } from "@/lib/owner";
+import { isAllowed } from "@/lib/owner";
 
 // Runs before every page. Keeps the login session fresh and sends anyone
 // who is not logged in as the owner to /login.
@@ -23,7 +23,7 @@ export async function proxy(request: NextRequest) {
   );
 
   const { data: { user } } = await supabase.auth.getUser();
-  const allowed = isOwner(user?.email);
+  const allowed = isAllowed(user?.email);
   const onLogin = request.nextUrl.pathname === "/login";
 
   if (!allowed && !onLogin) {
